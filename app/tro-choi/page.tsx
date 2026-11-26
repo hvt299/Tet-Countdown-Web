@@ -4,126 +4,143 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Gamepad2, Lock } from 'lucide-react';
-import { Solar } from 'lunar-javascript';
+import { ArrowLeft, Gamepad2, Sparkles, ChevronRight, Lock } from 'lucide-react';
+import { Solar, Lunar } from 'lunar-javascript';
+import { checkTetState } from '@/utils/tetHelper';
 
 export default function GamesHubPage() {
-    const router = useRouter();
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [isFestivalTime, setIsFestivalTime] = useState(false);
 
-    const [isBauCuaOpen, setIsBauCuaOpen] = useState(false);
-    const [isLotoOpen, setIsLotoOpen] = useState(false);
-    const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const { isTet } = checkTetState();
+    setIsFestivalTime(isTet);
+  }, []);
 
-    useEffect(() => {
-        const now = new Date();
-        const solar = Solar.fromYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
-        const lunar = solar.getLunar();
+  return (
+    <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
+      {/* BACKGROUND CHUNG */}
+      <div className="inset-0 z-[-2] fixed">
+        <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
+      </div>
+      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
-        let isTetBauCua = lunar.getMonth() === 1 && lunar.getDay() >= 1 && lunar.getDay() <= 3;
-        let isTetLoto = lunar.getMonth() === 1 && lunar.getDay() >= 4 && lunar.getDay() <= 6;
+      {/* CONTAINER CHUẨN MAX-W-5XL */}
+      <div className="relative z-20 max-w-5xl mx-auto">
+        {/* TOP BAR CHUẨN /CAY-TET */}
+        <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md"
+          >
+            <ArrowLeft size={16} strokeWidth={2.5} />
+            <span>Trang Chủ</span>
+          </Link>
 
-        setIsBauCuaOpen(isTetBauCua);
-        setIsLotoOpen(isTetLoto);
-        setMounted(true);
-    }, []);
+          <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-yellow-400" />
+            Trò Chơi Dân Gian
+          </h1>
 
-    return (
-        <main className="relative min-h-screen flex items-center justify-center font-sans overflow-x-hidden py-10 px-4">
-            {/* BACKGROUND CHUNG */}
-            <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
+          <div className="w-24"></div>
+        </div>
+
+        <div className="text-center mb-8">
+          <p className="text-yellow-200 text-lg sm:text-xl md:text-2xl font-handwriting italic">
+            "Thử vận may đầu năm, rước tài lộc vào nhà!"
+          </p>
+          <p className="mt-2 text-xs sm:text-sm text-yellow-100/70">
+            {isFestivalTime
+              ? 'Mời bạn chọn sòng để giải trí đầu xuân cùng các linh vật và con số may mắn.'
+              : 'Các trò chơi dân gian sẽ chính thức khai sòng từ đêm Giao Thừa đến hết Mùng 10 Âm lịch.'}
+          </p>
+        </div>
+
+        {/* MENU TRÒ CHƠI */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* 1. BẦU CUA TÔM CÁ */}
+          <Link
+            href="/tro-choi/bau-cua"
+            className={`group block outline-none ${!isFestivalTime ? 'cursor-not-allowed' : ''}`}
+            title={!isFestivalTime ? 'Chưa mở sòng (Khai hội lúc Giao Thừa) - Bấm để vào sòng xem luật & lịch sử' : 'Vào sòng cược'}
+          >
+            <div
+              className={`h-full rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center transform transition-all duration-300 shadow-xl ${
+                isFestivalTime
+                  ? 'tet-glass-gold hover:-translate-y-2 hover:border-yellow-300'
+                  : 'tet-glass opacity-60 grayscale cursor-not-allowed hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40'
+              }`}
+            >
+              <div className="text-6xl mb-4 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 drop-shadow-md">
+                🎲
+              </div>
+              <h3 className={`text-xl sm:text-2xl font-bold font-serif mb-2 ${isFestivalTime ? 'text-yellow-300' : 'text-yellow-400/80'}`}>
+                Bầu Cua Tôm Cá
+              </h3>
+              <p className="text-xs sm:text-sm text-red-100/80 leading-relaxed min-h-[40px]">
+                Sòng cược náo nhiệt thời gian thực, tung xúc xắc và nhận thưởng liền tay!
+              </p>
+
+              <div className="mt-5 w-full pt-4 border-t border-yellow-400/20 flex items-center justify-between">
+                {isFestivalTime ? (
+                  <span className="text-[11px] font-bold text-green-300 bg-green-950/60 border border-green-500/40 px-3 py-1 rounded-full animate-pulse">
+                    Đang mở sòng
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-bold text-red-200 bg-red-950/60 border border-red-500/40 px-3 py-1 rounded-full flex items-center gap-1">
+                    <Lock size={12} /> Chưa mở sòng
+                  </span>
+                )}
+                <span className="text-xs font-bold text-yellow-300 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  Vào sòng cược <ChevronRight size={14} />
+                </span>
+              </div>
             </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/80 via-black/50 to-red-900/90 fixed"></div>
+          </Link>
 
-            {/* CONTAINER CHÍNH */}
-            <div className="relative z-20 w-full max-w-3xl bg-black/40 backdrop-blur-md border border-yellow-500/30 rounded-3xl shadow-2xl p-6 md:p-10 transition-all duration-500 animate-in fade-in zoom-in">
+          {/* 2. LÔ TÔ */}
+          <Link
+            href="/tro-choi/loto"
+            className={`group block outline-none ${!isFestivalTime ? 'cursor-not-allowed' : ''}`}
+            title={!isFestivalTime ? 'Chưa mở sòng (Khai hội lúc Giao Thừa) - Bấm để vào sòng xem luật & lịch sử' : 'Mua vé ngay'}
+          >
+            <div
+              className={`h-full rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center transform transition-all duration-300 shadow-xl ${
+                isFestivalTime
+                  ? 'tet-glass-gold hover:-translate-y-2 hover:border-yellow-300'
+                  : 'tet-glass opacity-60 grayscale cursor-not-allowed hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40'
+              }`}
+            >
+              <div className="text-6xl mb-4 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300 drop-shadow-md">
+                🎟️
+              </div>
+              <h3 className={`text-xl sm:text-2xl font-bold font-serif mb-2 ${isFestivalTime ? 'text-yellow-300' : 'text-yellow-400/80'}`}>
+                Lô Tô Đầu Xuân
+              </h3>
+              <p className="text-xs sm:text-sm text-red-100/80 leading-relaxed min-h-[40px]">
+                Cùng chọn vé, hồi hộp dò số quay cầu, kinh báo rinh Jackpot siêu lộc!
+              </p>
 
-                {/* HEADER */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-red-800/50">
-                    <button
-                        onClick={() => router.push('/')}
-                        className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium focus:outline-none bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800"
-                    >
-                        <ArrowLeft size={18} strokeWidth={2.5} />
-                        <span className="hidden sm:inline">Trang Chủ</span>
-                    </button>
-
-                    <h1 className="text-xl md:text-3xl font-bold text-yellow-400 font-serif flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2">
-                        <Gamepad2 className="text-yellow-500 hidden sm:block" size={28} />
-                        Trò Chơi Dân Gian
-                    </h1>
-                </div>
-
-                <div className="text-center mb-10">
-                    <p className="text-red-200 text-base md:text-lg italic">
-                        "Thử vận may đầu năm, rước tài lộc vào nhà!"
-                    </p>
-                    <p className="mt-2 text-sm text-yellow-500/80">
-                        Chọn một sòng chơi để tham gia cùng hàng trăm người khác nhé.
-                    </p>
-                </div>
-
-                {/* MENU TRÒ CHƠI */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 px-2 md:px-8">
-
-                    {/* BẦU CUA TÔM CÁ */}
-                    <Link href="/tro-choi/bau-cua" className="group block">
-                        <div className={`h-full backdrop-blur-sm border-2 rounded-2xl p-8 flex flex-col items-center text-center transform transition-all duration-300 
-                            ${isBauCuaOpen
-                                ? 'bg-red-900/60 border-yellow-500/50 hover:border-yellow-400 hover:-translate-y-2 hover:bg-red-800/80 shadow-[0_0_15px_rgba(234,179,8,0.2)]'
-                                : 'bg-red-950/80 border-red-800/50 hover:-translate-y-1 hover:bg-red-900/80'}
-                        `}>
-                            <div className="text-6xl mb-4 group-hover:scale-110 group-hover:rotate-12 transition-transform duration-300 drop-shadow-lg">🎲</div>
-                            <h3 className={`text-2xl font-bold font-serif mb-2 ${isBauCuaOpen ? 'text-yellow-400' : 'text-yellow-600'}`}>
-                                Bầu Cua Tôm Cá
-                            </h3>
-                            <p className="text-sm text-red-200 leading-relaxed">Sòng chơi náo nhiệt, tung xúc xắc và trả thưởng liên tục!</p>
-
-                            {/* Nút Trạng thái động */}
-                            {mounted && (
-                                isBauCuaOpen ? (
-                                    <div className="mt-5 px-4 py-1.5 bg-green-600/30 text-green-400 border border-green-500/50 rounded-full text-xs font-bold uppercase tracking-wider animate-pulse">
-                                        Đang mở sòng
-                                    </div>
-                                ) : (
-                                    <div className="mt-5 px-4 py-1.5 bg-red-900/80 text-yellow-500/80 border border-red-700 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
-                                        <Lock size={12} /> Đã đóng sòng
-                                    </div>
-                                )
-                            )}
-                        </div>
-                    </Link>
-
-                    {/* LÔ TÔ */}
-                    <Link href="/tro-choi/loto" className="group block">
-                        <div className={`h-full backdrop-blur-sm border-2 rounded-2xl p-8 flex flex-col items-center text-center transform transition-all duration-300 
-                            ${isLotoOpen
-                                ? 'bg-orange-900/60 border-yellow-500/50 hover:border-yellow-400 hover:-translate-y-2 hover:bg-orange-800/80 shadow-[0_0_15px_rgba(249,115,22,0.2)]'
-                                : 'bg-orange-950/80 border-orange-800/50 hover:-translate-y-1 hover:bg-orange-900/80'}
-                        `}>
-                            <div className="text-6xl mb-4 group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-300 drop-shadow-lg">🎟️</div>
-                            <h3 className={`text-2xl font-bold font-serif mb-2 ${isLotoOpen ? 'text-yellow-400' : 'text-yellow-600'}`}>
-                                Lô Tô Đầu Xuân
-                            </h3>
-                            <p className="text-sm text-orange-200/80 leading-relaxed">Cùng dò số, kinh báo và rinh siêu lộc khủng về nhà!</p>
-
-                            {/* Nút Trạng thái động Lô Tô */}
-                            {mounted && (
-                                isLotoOpen ? (
-                                    <div className="mt-5 px-4 py-1.5 bg-green-600/30 text-green-400 border border-green-500/50 rounded-full text-xs font-bold uppercase tracking-wider animate-pulse">
-                                        Đang mở sòng
-                                    </div>
-                                ) : (
-                                    <div className="mt-5 px-4 py-1.5 bg-orange-900/80 text-orange-400/80 border border-orange-800 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
-                                        <Lock size={12} /> Đã đóng sòng
-                                    </div>
-                                )
-                            )}
-                        </div>
-                    </Link>
-
-                </div>
+              <div className="mt-5 w-full pt-4 border-t border-yellow-400/20 flex items-center justify-between">
+                {isFestivalTime ? (
+                  <span className="text-[11px] font-bold text-amber-300 bg-amber-950/60 border border-amber-500/40 px-3 py-1 rounded-full animate-pulse">
+                    Đang mở sòng
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-bold text-red-200 bg-red-950/60 border border-red-500/40 px-3 py-1 rounded-full flex items-center gap-1">
+                    <Lock size={12} /> Chưa mở sòng
+                  </span>
+                )}
+                <span className="text-xs font-bold text-yellow-300 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  Mua vé ngay <ChevronRight size={14} />
+                </span>
+              </div>
             </div>
-        </main>
-    );
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
 }

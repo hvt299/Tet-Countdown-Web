@@ -10,11 +10,20 @@ export function middleware(request: NextRequest) {
         pathname.startsWith('/forgot-password') ||
         pathname.startsWith('/reset-password');
 
+    // Trang cần đăng nhập:
+    // - /cay-tet (quản lý danh sách cây của mình)
+    // - /profile (quản lý thông tin tài khoản)
+    // - /xin-chu, /calligraphy-history (xin chữ và xem lịch sử xin chữ)
+    // - /hai-loc, /lucky-buds-history (hái lộc và xem lịch sử hái lộc)
+    // - /tro-choi (sảnh & các trò chơi dân gian Bầu Cua, Lô Tô)
+    // Chú ý: /cay-tet/[id], /chu-ong-do/[id], /xem-loc/[id] là trang công khai để bạn bè có thể xem và gửi lì xì!
+    const isCayTetRoot = pathname === '/cay-tet' || pathname === '/cay-tet/';
     const isProtectedRoute =
+        isCayTetRoot ||
+        pathname.startsWith('/profile') ||
         pathname.startsWith('/xin-chu') ||
         pathname.startsWith('/hai-loc') ||
         pathname.startsWith('/tro-choi') ||
-        pathname.startsWith('/profile') ||
         pathname.startsWith('/calligraphy-history') ||
         pathname.startsWith('/lucky-buds-history');
 
@@ -23,7 +32,9 @@ export function middleware(request: NextRequest) {
     }
 
     if (isProtectedRoute && !token) {
-        return NextResponse.redirect(new URL('/login', request.url));
+        const loginUrl = new URL('/login', request.url);
+        loginUrl.searchParams.set('redirect', pathname);
+        return NextResponse.redirect(loginUrl);
     }
 
     return NextResponse.next();
@@ -36,6 +47,9 @@ export const config = {
         '/forgot-password',
         '/reset-password',
         '/auth/verify',
+        '/profile',
+        '/cay-tet',
+        '/cay-tet/:path*',
         '/xin-chu',
         '/chu-ong-do/:path*',
         '/calligraphy-history',
@@ -43,6 +57,5 @@ export const config = {
         '/xem-loc/:path*',
         '/lucky-buds-history',
         '/tro-choi/:path*',
-        '/profile'
     ],
 };

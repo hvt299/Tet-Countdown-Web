@@ -3,313 +3,486 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import axios from 'axios';
-import { ArrowLeft, User, BadgeCheck, AlertCircle, Coins } from 'lucide-react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  User,
+  BadgeCheck,
+  AlertCircle,
+  Coins,
+  Snowflake,
+  Lock,
+  Eye,
+  EyeOff,
+  Camera,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  LogOut,
+  Calendar,
+} from 'lucide-react';
+import api from '@/lib/api';
+import { getValidAuthToken, clearAuthData, setAuthSession } from '@/utils/auth';
+
+const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+
+type UserProfile = {
+  _id?: string;
+  fullName?: string;
+  username?: string;
+  email?: string;
+  avatar?: string;
+  role?: string;
+  coins?: number;
+  snowflakes?: number;
+  isVerified?: boolean;
+  createdAt?: string;
+};
 
 export default function ProfilePage() {
-    const router = useRouter();
+  const router = useRouter();
 
-    const [profileData, setProfileData] = useState({
-        fullName: '',
-        username: '',
-        email: '',
-        avatar: '',
-        coins: 0,
-        isVerified: false,
-    });
+  const [profileData, setProfileData] = useState<UserProfile | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [avatar, setAvatar] = useState('');
 
-    const [passwordData, setPasswordData] = useState({
-        oldPassword: '',
-        newPassword: '',
-        confirmPassword: '',
-    });
+  const [passwordData, setPasswordData] = useState({
+    oldPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
 
-    const [loadingProfile, setLoadingProfile] = useState(false);
-    const [loadingPassword, setLoadingPassword] = useState(false);
-    const [profileMsg, setProfileMsg] = useState({ type: '', text: '' });
-    const [passwordMsg, setPasswordMsg] = useState({ type: '', text: '' });
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    const getToken = () => {
-        const value = `; ${document.cookie}`;
-        const parts = value.split(`; access_token=`);
-        if (parts.length === 2) return parts.pop()?.split(';').shift();
-        return null;
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [loadingPassword, setLoadingPassword] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
+
+  const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [passwordMsg, setPasswordMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    const token = getValidAuthToken();
+    if (!token) {
+      clearAuthData();
+      router.replace('/login?session_expired=true');
+      return;
+    }
+
+    const fetchProfile = async () => {
+      try {
+        const response = await api.get('/users/profile');
+        const user = response.data;
+        setProfileData(user);
+        setFullName(user.fullName || '');
+        setAvatar(user.avatar || '');
+      } catch (error) {
+        console.error('Lỗi khi lấy profile:', error);
+        clearAuthData();
+        router.replace('/login');
+      } finally {
+        setPageLoading(false);
+      }
     };
 
-    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    fetchProfile();
+  }, [router]);
 
-    useEffect(() => {
-        const fetchProfile = async () => {
-            const token = getToken();
-            if (!token) {
-                router.push('/login');
-                return;
-            }
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoadingProfile(true);
+    setProfileMsg(null);
 
-            try {
-                const response = await axios.get(`${API_URL}/users/profile`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                const user = response.data;
-                setProfileData({
-                    fullName: user.fullName || '',
-                    username: user.username || '',
-                    email: user.email || '',
-                    avatar: user.avatar || '',
-                    coins: user.coins || 0,
-                    isVerified: user.isVerified || false,
-                });
-            } catch (error) {
-                console.error('Lỗi khi lấy profile:', error);
-                router.push('/login');
-            }
-        };
+    try {
+      const response = await api.patch('/users/profile', {
+        fullName: fullName.trim(),
+        avatar: avatar.trim(),
+      });
 
-        fetchProfile();
-    }, [router, API_URL]);
+      const updatedUser = response.data.user || response.data;
+      setProfileData((prev) => ({
+        ...prev,
+        fullName: updatedUser.fullName ?? fullName.trim(),
+        avatar: updatedUser.avatar ?? avatar.trim(),
+      }));
 
-    const handleUpdateProfile = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoadingProfile(true);
-        setProfileMsg({ type: '', text: '' });
+      if (response.data.access_token) {
+        setAuthSession(response.data.access_token, {
+          ...(profileData || {}),
+          fullName: updatedUser.fullName ?? fullName.trim(),
+          avatar: updatedUser.avatar ?? avatar.trim(),
+        });
+      }
 
-        const token = getToken();
-        try {
-            const response = await axios.patch(`${API_URL}/users/profile`, {
-                fullName: profileData.fullName,
-                avatar: profileData.avatar,
-            }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+      setProfileMsg({ type: 'success', text: 'Cập nhật hồ sơ du xuân thành công!' });
+    } catch (err: any) {
+      const errorMsg = err.response?.data?.message;
+      setProfileMsg({
+        type: 'error',
+        text: Array.isArray(errorMsg) ? errorMsg[0] : errorMsg || 'Cập nhật hồ sơ thất bại!',
+      });
+    } finally {
+      setLoadingProfile(false);
+    }
+  };
 
-            if (response.data.access_token) {
-                document.cookie = `access_token=${response.data.access_token}; path=/; max-age=86400`;
-            }
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordMsg(null);
 
-            setProfileMsg({ type: 'success', text: 'Cập nhật thông tin thành công!' });
-            setTimeout(() => window.location.reload(), 1000);
-        } catch (err: any) {
-            const errorMsg = err.response?.data?.message;
-            setProfileMsg({ type: 'error', text: Array.isArray(errorMsg) ? errorMsg[0] : errorMsg || 'Có lỗi xảy ra!' });
-        } finally {
-            setLoadingProfile(false);
-        }
-    };
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setPasswordMsg({ type: 'error', text: 'Mật khẩu xác nhận không khớp!' });
+      return;
+    }
 
-    const handleChangePassword = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoadingPassword(true);
-        setPasswordMsg({ type: '', text: '' });
+    if (!passwordRegex.test(passwordData.newPassword)) {
+      setPasswordMsg({
+        type: 'error',
+        text: 'Mật khẩu mới chưa đủ mạnh (tối thiểu 8 ký tự, 1 hoa, 1 thường, 1 số, 1 ký tự đặc biệt).',
+      });
+      return;
+    }
 
-        if (passwordData.newPassword !== passwordData.confirmPassword) {
-            setPasswordMsg({ type: 'error', text: 'Mật khẩu nhập lại không khớp!' });
-            setLoadingPassword(false);
-            return;
-        }
+    setLoadingPassword(true);
 
-        const token = getToken();
-        try {
-            const response = await axios.patch(`${API_URL}/users/change-password`, {
-                oldPassword: passwordData.oldPassword,
-                newPassword: passwordData.newPassword,
-            }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+    try {
+      const response = await api.patch('/users/change-password', {
+        oldPassword: passwordData.oldPassword,
+        newPassword: passwordData.newPassword,
+      });
 
-            setPasswordMsg({ type: 'success', text: response.data.message || 'Đổi mật khẩu thành công! Đang chuyển hướng đăng nhập...' });
-            setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
-            document.cookie = 'access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-            setTimeout(() => router.push('/login'), 1500);
-        } catch (err: any) {
-            const errorMsg = err.response?.data?.message;
-            setPasswordMsg({ type: 'error', text: Array.isArray(errorMsg) ? errorMsg[0] : errorMsg || 'Mật khẩu cũ không chính xác!' });
-        } finally {
-            setLoadingPassword(false);
-        }
-    };
+      setPasswordMsg({
+        type: 'success',
+        text: response.data.message || 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại.',
+      });
+      setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
+      clearAuthData();
+      setTimeout(() => router.push('/login'), 1500);
+    } catch (err: any) {
+      const errorMsg = err.response?.data?.message;
+      setPasswordMsg({
+        type: 'error',
+        text: Array.isArray(errorMsg) ? errorMsg[0] : errorMsg || 'Đổi mật khẩu thất bại!',
+      });
+    } finally {
+      setLoadingPassword(false);
+    }
+  };
 
-    const inputClass = "w-full px-4 py-2.5 text-base rounded-lg bg-red-950/50 border border-red-800 text-white focus:outline-none focus:border-yellow-500 transition-colors";
-    const disabledInputClass = "w-full px-4 py-2.5 text-base rounded-lg bg-black/40 border border-red-900/50 text-white/50 cursor-not-allowed";
-    const btnClass = "w-full py-3.5 mt-4 text-lg bg-linear-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 text-red-900 font-bold rounded-lg shadow-lg transform transition-transform hover:scale-[1.02] disabled:opacity-50";
+  const handleLogout = () => {
+    clearAuthData();
+    router.replace('/login');
+  };
 
+  if (pageLoading) {
     return (
-        <main className="relative min-h-screen flex items-center justify-center font-sans overflow-x-hidden py-10 px-4">
-            <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
-            </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/80 via-black/50 to-red-900/90 fixed"></div>
-
-            <div className="relative z-20 w-full max-w-5xl bg-black/40 backdrop-blur-md border border-yellow-500/30 rounded-3xl shadow-2xl p-6 md:p-8">
-
-                {/* Header Container */}
-                <div className="flex items-center justify-between mb-8 border-b border-red-800/50 pb-6 relative">
-                    <button
-                        onClick={() => router.push('/')}
-                        className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium focus:outline-none"
-                    >
-                        <ArrowLeft size={18} strokeWidth={2.5} />
-                        <span className="hidden sm:inline">Trở về</span>
-                    </button>
-
-                    <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 font-serif flex items-center gap-2 absolute left-1/2 transform -translate-x-1/2">
-                        <User className="text-yellow-500 hidden sm:block" size={28} />
-                        Hồ Sơ Của Bạn
-                    </h1>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-
-                    {/* CỘT 1: THÔNG TIN CÁ NHÂN */}
-                    <div>
-                        <div className="flex items-center gap-2 mb-6">
-                            <span className="text-2xl">🏮</span>
-                            <h2 className="text-xl font-bold text-yellow-400 font-serif">Thông Tin Cá Nhân</h2>
-                        </div>
-
-                        {profileMsg.text && (
-                            <div className={`mb-4 p-3 rounded-lg text-sm text-center font-medium ${profileMsg.type === 'error' ? 'bg-red-500/20 border border-red-500 text-red-100' : 'bg-green-500/20 border border-green-500 text-green-100'}`}>
-                                {profileMsg.text}
-                            </div>
-                        )}
-
-                        {/* THẺ THÀNH VIÊN (User Card) */}
-                        <div className="bg-red-950/40 border border-red-800/50 rounded-2xl p-5 mb-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 shadow-inner">
-                            {/* Avatar */}
-                            <div className="w-20 h-20 shrink-0 rounded-full border-2 border-yellow-400 overflow-hidden bg-red-900 flex items-center justify-center shadow-lg">
-                                {profileData.avatar ? (
-                                    <img src={profileData.avatar} alt="Avatar" className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-3xl text-yellow-500 font-bold uppercase font-serif">
-                                        {profileData.fullName?.charAt(0) || profileData.username?.charAt(0) || 'U'}
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Info */}
-                            <div className="flex flex-col items-center sm:items-start grow text-center sm:text-left">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <h3 className="text-xl font-bold text-white truncate max-w-50">
-                                        {profileData.fullName || profileData.username}
-                                    </h3>
-                                    {profileData.isVerified && (
-                                        <span title="Tài khoản đã xác thực">
-                                            <BadgeCheck className="text-blue-400 w-5 h-5 shrink-0" />
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-red-200 text-sm mb-3">@{profileData.username}</p>
-
-                                <div className="items-center gap-2 bg-yellow-900/40 border border-yellow-500/30 px-3 py-1.5 rounded-full inline-flex" title={`${profileData.coins.toLocaleString('vi-VN')} Xu`}>
-                                    <Coins className="text-yellow-400 w-4 h-4" />
-                                    <span className="text-yellow-400 font-bold text-sm">
-                                        {profileData.coins} Xu
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <form onSubmit={handleUpdateProfile} className="space-y-4">
-                            <div>
-                                <label className="block text-yellow-500 text-sm font-bold mb-1">Họ và Tên</label>
-                                <input
-                                    type="text" required
-                                    className={inputClass}
-                                    placeholder="Ví dụ: Nguyễn Văn A"
-                                    value={profileData.fullName}
-                                    onChange={(e) => setProfileData({ ...profileData, fullName: e.target.value })}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-yellow-500 text-sm font-bold mb-1">Link Ảnh Đại Diện (Tùy chọn)</label>
-                                <input
-                                    type="text"
-                                    className={inputClass}
-                                    placeholder="https://example.com/avatar.jpg"
-                                    value={profileData.avatar}
-                                    onChange={(e) => setProfileData({ ...profileData, avatar: e.target.value })}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-yellow-500/70 text-sm font-bold mb-1">Tên đăng nhập</label>
-                                    <input type="text" disabled className={disabledInputClass} value={profileData.username} />
-                                </div>
-                                <div>
-                                    <label className="flex items-center justify-between text-yellow-500/70 text-sm font-bold mb-1">
-                                        <span>Email</span>
-                                        {!profileData.isVerified && (
-                                            <span className="flex items-center gap-1 text-red-400 text-[10px] uppercase font-bold bg-red-950/50 px-1.5 py-0.5 rounded">
-                                                <AlertCircle size={10} /> Chưa xác minh
-                                            </span>
-                                        )}
-                                    </label>
-                                    <input type="email" disabled className={disabledInputClass} value={profileData.email} />
-                                </div>
-                            </div>
-
-                            <button type="submit" disabled={loadingProfile} className={btnClass}>
-                                {loadingProfile ? 'Đang lưu...' : 'Lưu Thay Đổi'}
-                            </button>
-                        </form>
-                    </div>
-
-                    {/* CỘT 2: ĐỔI MẬT KHẨU */}
-                    <div>
-                        <div className="flex items-center gap-2 mb-6 mt-8 lg:mt-0">
-                            <span className="text-2xl">🔐</span>
-                            <h2 className="text-xl font-bold text-yellow-400 font-serif">Đổi Mật Khẩu</h2>
-                        </div>
-
-                        {passwordMsg.text && (
-                            <div className={`mb-4 p-3 rounded-lg text-sm text-center font-medium ${passwordMsg.type === 'error' ? 'bg-red-500/20 border border-red-500 text-red-100' : 'bg-green-500/20 border border-green-500 text-green-100'}`}>
-                                {passwordMsg.text}
-                            </div>
-                        )}
-
-                        <form onSubmit={handleChangePassword} className="space-y-4">
-                            <div>
-                                <label className="block text-yellow-500 text-sm font-bold mb-1">Mật khẩu hiện tại</label>
-                                <input
-                                    type="password" required
-                                    className={inputClass}
-                                    placeholder="••••••••"
-                                    value={passwordData.oldPassword}
-                                    onChange={(e) => setPasswordData({ ...passwordData, oldPassword: e.target.value })}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-yellow-500 text-sm font-bold mb-1">Mật khẩu mới</label>
-                                <input
-                                    type="password" required minLength={8}
-                                    className={inputClass}
-                                    placeholder="Min 8 ký tự, 1 hoa, 1 số, 1 đặc biệt"
-                                    value={passwordData.newPassword}
-                                    onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-yellow-500 text-sm font-bold mb-1">Xác nhận mật khẩu mới</label>
-                                <input
-                                    type="password" required
-                                    className={inputClass}
-                                    placeholder="Nhập lại mật khẩu mới"
-                                    value={passwordData.confirmPassword}
-                                    onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                                />
-                            </div>
-
-                            <button type="submit" disabled={loadingPassword} className={btnClass}>
-                                {loadingPassword ? 'Đang xử lý...' : 'Cập Nhật Mật Khẩu'}
-                            </button>
-                        </form>
-                    </div>
-
-                </div>
-            </div>
-        </main>
+      <main className="relative flex min-h-screen items-center justify-center bg-red-950 font-sans text-white">
+        <div className="flex flex-col items-center gap-3">
+          <Sparkles className="h-10 w-10 animate-spin text-yellow-300" />
+          <p className="animate-pulse font-serif text-lg text-yellow-100">Đang tải thông tin du xuân...</p>
+        </div>
+      </main>
     );
+  }
+
+  const inputClass =
+    'w-full rounded-xl border border-yellow-400/20 bg-black/40 py-2.5 px-3.5 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-yellow-400/70 focus:ring-1 focus:ring-yellow-400/30';
+  const disabledInputClass =
+    'w-full rounded-xl border border-yellow-400/10 bg-black/20 py-2.5 px-3.5 text-sm text-white/50 cursor-not-allowed outline-none';
+
+  return (
+    <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
+      {/* BACKGROUND */}
+      <div className="inset-0 z-[-2] fixed">
+        <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
+      </div>
+      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+
+      <div className="relative z-20 max-w-5xl mx-auto space-y-6">
+        {/* TOP BAR */}
+        <div className="flex items-center justify-between pb-4 border-b border-yellow-500/20">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md"
+          >
+            <ArrowLeft size={16} strokeWidth={2.5} />
+            <span>Trang Chủ</span>
+          </Link>
+
+          <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-yellow-400" />
+            Hồ Sơ Đón Tết
+          </h1>
+
+          <button
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-red-300 hover:text-red-100 bg-red-950/60 hover:bg-red-900/80 px-3.5 py-2 rounded-full border border-red-500/40 transition-colors"
+          >
+            <LogOut size={15} />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+
+        {/* KHỐI TỔNG QUAN TÀI KHOẢN & TÀI SẢN (FULL WIDTH TRÊN CÙNG) */}
+        <div className="tet-glass-gold p-6 rounded-3xl">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            {/* THÔNG TIN USER */}
+            <div className="flex items-center gap-4">
+              <div className="relative shrink-0">
+                {avatar ? (
+                  <img
+                    src={avatar}
+                    alt="Avatar"
+                    referrerPolicy="no-referrer"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-yellow-400 object-cover shadow-lg"
+                  />
+                ) : (
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 text-red-950 flex items-center justify-center text-3xl font-bold font-serif shadow-inner">
+                    {fullName?.charAt(0) || profileData?.username?.charAt(0) || 'U'}
+                  </div>
+                )}
+                <div className="absolute -bottom-1 -right-1 bg-red-900 p-1.5 rounded-full border border-yellow-400 shadow-md">
+                  <Camera size={12} className="text-yellow-300" />
+                </div>
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg sm:text-xl font-bold text-white truncate">
+                    {fullName || profileData?.username}
+                  </h2>
+                  {profileData?.isVerified ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-green-300 bg-green-950/60 border border-green-500/40 px-2 py-0.5 rounded-full">
+                      <BadgeCheck size={12} /> Đã xác minh
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-950/60 border border-amber-500/40 px-2 py-0.5 rounded-full">
+                      <AlertCircle size={12} /> Chưa xác minh
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-yellow-300/80 mt-0.5">@{profileData?.username}</p>
+                <p className="text-[11px] text-white/50 mt-1 flex items-center gap-1">
+                  <Calendar size={11} /> Tham gia:{' '}
+                  {profileData?.createdAt
+                    ? new Date(profileData.createdAt).toLocaleDateString('vi-VN')
+                    : 'N/A'}
+                </p>
+              </div>
+            </div>
+
+            {/* THẺ TÀI SẢN KÉP */}
+            <div className="grid grid-cols-2 gap-3 shrink-0 sm:w-80">
+              <div className="bg-yellow-500/10 border border-yellow-400/30 rounded-2xl p-3 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-yellow-400/20 text-yellow-300 flex items-center justify-center shrink-0">
+                  <Coins className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-yellow-200/70 font-semibold">Xu Lộc Tết</p>
+                  <p className="text-base sm:text-lg font-bold text-yellow-300 truncate">
+                    {(profileData?.coins ?? 0).toLocaleString('vi-VN')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-sky-500/10 border border-sky-400/30 rounded-2xl p-3 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center shrink-0">
+                  <Snowflake className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-sky-200/70 font-semibold">Bông Tuyết</p>
+                  <p className="text-base sm:text-lg font-bold text-sky-300 truncate">
+                    {(profileData?.snowflakes ?? 0).toLocaleString('vi-VN')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2 KHỐI CÂN ĐỐI NHAU VỀ CHIỀU CAO */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* KHỐI 1: CHỈNH SỬA THÔNG TIN */}
+          <div className="tet-glass-gold p-6 rounded-3xl flex flex-col justify-between h-full">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-2xl">📝</span>
+                <h3 className="font-serif text-lg sm:text-xl font-bold text-yellow-300">
+                  Chỉnh Sửa Thông Tin
+                </h3>
+              </div>
+
+              {profileMsg && (
+                <div
+                  className={`mb-4 p-3 rounded-xl text-xs sm:text-sm font-medium ${
+                    profileMsg.type === 'success'
+                      ? 'bg-green-500/20 border border-green-500/40 text-green-200'
+                      : 'bg-red-500/20 border border-red-500/40 text-red-200'
+                  }`}
+                >
+                  {profileMsg.text}
+                </div>
+              )}
+
+              <form id="profileForm" onSubmit={handleUpdateProfile} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300 mb-1">Họ và tên</label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300 mb-1">Link ảnh đại diện (Avatar URL)</label>
+                  <input
+                    type="url"
+                    value={avatar}
+                    onChange={(e) => setAvatar(e.target.value)}
+                    placeholder="https://example.com/avatar.jpg"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300/60 mb-1">Tên đăng nhập</label>
+                  <input type="text" disabled value={profileData?.username || ''} className={disabledInputClass} />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300/60 mb-1">Email</label>
+                  <input type="email" disabled value={profileData?.email || ''} className={disabledInputClass} />
+                </div>
+              </form>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-yellow-400/15">
+              <button
+                type="submit"
+                form="profileForm"
+                disabled={loadingProfile}
+                className="w-full py-2.5 tet-btn-gold rounded-xl font-bold text-sm transition duration-300 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                <Save size={16} />
+                <span>{loadingProfile ? 'Đang lưu...' : 'Lưu Thay Đổi'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* KHỐI 2: ĐỔI MẬT KHẨU */}
+          <div className="tet-glass-gold p-6 rounded-3xl flex flex-col justify-between h-full">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-2xl">🔐</span>
+                <h3 className="font-serif text-lg sm:text-xl font-bold text-yellow-300">
+                  Đổi Mật Khẩu
+                </h3>
+              </div>
+
+              {passwordMsg && (
+                <div
+                  className={`mb-4 p-3 rounded-xl text-xs sm:text-sm font-medium ${
+                    passwordMsg.type === 'success'
+                      ? 'bg-green-500/20 border border-green-500/40 text-green-200'
+                      : 'bg-red-500/20 border border-red-500/40 text-red-200'
+                  }`}
+                >
+                  {passwordMsg.text}
+                </div>
+              )}
+
+              <form id="passwordForm" onSubmit={handleChangePassword} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300 mb-1">Mật khẩu hiện tại</label>
+                  <div className="relative">
+                    <input
+                      type={showOldPassword ? 'text' : 'password'}
+                      required
+                      placeholder="••••••••"
+                      value={passwordData.oldPassword}
+                      onChange={(e) => setPasswordData({ ...passwordData, oldPassword: e.target.value })}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowOldPassword(!showOldPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-yellow-300"
+                    >
+                      {showOldPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300 mb-1">Mật khẩu mới</label>
+                  <div className="relative">
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Tạo mật khẩu mới an toàn"
+                      value={passwordData.newPassword}
+                      onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-yellow-300"
+                    >
+                      {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-yellow-300 mb-1">Xác nhận mật khẩu mới</label>
+                  <div className="relative">
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Nhập lại mật khẩu mới"
+                      value={passwordData.confirmPassword}
+                      onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-yellow-300"
+                    >
+                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-yellow-400/20 bg-black/30 p-2.5 text-[11px] text-yellow-100/70 space-y-1">
+                  <p className="flex items-center gap-1 font-bold text-yellow-300">
+                    <ShieldCheck size={13} /> Yêu cầu mật khẩu:
+                  </p>
+                  <p className="leading-tight">• Tối thiểu 8 ký tự, gồm 1 hoa, 1 thường, 1 số, 1 ký tự đặc biệt.</p>
+                </div>
+              </form>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-yellow-400/15">
+              <button
+                type="submit"
+                form="passwordForm"
+                disabled={loadingPassword || !passwordData.oldPassword || !passwordData.newPassword || !passwordData.confirmPassword}
+                className="w-full py-2.5 tet-btn-gold rounded-xl font-bold text-sm transition duration-300 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                <Lock size={16} />
+                <span>{loadingPassword ? 'Đang cập nhật...' : 'Cập Nhật Mật Khẩu'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }

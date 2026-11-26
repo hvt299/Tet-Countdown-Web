@@ -3,10 +3,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import axios from 'axios';
+import Link from 'next/link';
 import { io, Socket } from 'socket.io-client';
-import { ArrowLeft, History, Info, Ticket } from 'lucide-react';
-import { parseJwt, formatCoins } from '@/utils/tetHelper';
+import { ArrowLeft, History, Info, Sparkles, Ticket, X } from 'lucide-react';
+import { checkTetState, parseJwt, formatCoins } from '@/utils/tetHelper';
+import { getValidAuthToken } from '@/utils/auth';
+import api from '@/lib/api';
 import LotoCaller from '@/components/loto/LotoCaller';
 import TicketBoard from '@/components/loto/TicketBoard';
 
@@ -33,15 +35,24 @@ export default function LotoPage() {
     const [winnerModal, setWinnerModal] = useState<{ message: string, jackpot: number } | null>(null);
     const [showRules, setShowRules] = useState(false);
 
+    const fetchMyCoins = async () => {
+        try {
+            const res = await api.get('/users/profile');
+            setMyCoins(res.data.coins || 0);
+        } catch (err) {
+            console.error('Lỗi lấy thông tin xu:', err);
+        }
+    };
+
     useEffect(() => {
-        const token = document.cookie.split('; ').find(row => row.startsWith('access_token='))?.split('=')[1];
+        const token = getValidAuthToken();
         if (!token) {
             router.push('/login');
             return;
         }
 
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const decoded = parseJwt(token);
+        const decoded = parseJwt(token) as any;
         if (decoded) setUser(decoded);
 
         const socket = io(`${API_URL}/loto`);
@@ -50,15 +61,6 @@ export default function LotoPage() {
         if (decoded) {
             socket.emit('syncSession', { userId: decoded.sub });
         }
-
-        const fetchMyCoins = () => {
-            if (decoded) {
-                axios.get(`${API_URL}/users/profile`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                }).then(res => setMyCoins(res.data.coins || 0))
-                    .catch(err => console.error('Lỗi lấy thông tin xu:', err));
-            }
-        };
 
         socket.on('loto:syncData', (data: any) => {
             setMyTickets(data.myTickets || []);
@@ -98,7 +100,7 @@ export default function LotoPage() {
             setMyCoins(prev => prev - 10);
         });
 
-        socket.on('loto:kinhSuccess', (data: any) => {
+        socket.on('loto:kinhSuccess', () => {
             fetchMyCoins();
         });
 
@@ -116,12 +118,16 @@ export default function LotoPage() {
             fetchMyCoins();
         });
 
+        fetchMyCoins();
+
         return () => {
             socket.disconnect();
         };
     }, [router]);
 
     const handleBuyTicket = () => {
+        const { isTet } = checkTetState();
+        if (!isTet) return alert('Sòng Lô Tô sẽ chính thức mở bán vé vào đêm Giao Thừa (Mùng 1 đến hết Mùng 10 Âm lịch). Mời bạn xem luật và lịch sử nhé!');
         if (gameState !== 'BUYING') return alert('Chỉ có thể mua vé khi đang mở bán!');
         if (myTickets.length >= 3) return alert('Bạn đã mua tối đa 3 vé!');
         if (myCoins < 10) return alert('Bạn không đủ 10 xu để mua vé!');
@@ -141,129 +147,192 @@ export default function LotoPage() {
     };
 
     return (
-        <main className="relative min-h-screen flex flex-col font-sans overflow-x-hidden outline-none focus:outline-none">
+        <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
             {/* BACKGROUND */}
             <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
+                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/80 via-black/50 to-red-900/90 fixed"></div>
+            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
-            {/* HEADER SÒNG BẠC */}
-            <div className="fixed top-0 left-0 w-full py-3 px-4 md:px-6 z-50 flex justify-between items-center bg-red-950/30 backdrop-blur-md border-b border-yellow-500/20 shadow-sm transition-all">
-                <div className="flex-1 flex justify-start items-center gap-2 md:gap-3">
-                    <button onClick={() => router.push('/tro-choi')} className="shrink-0 text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800">
-                        <ArrowLeft size={16} strokeWidth={2.5} /> <span className="hidden sm:inline">Thoát</span>
-                    </button>
+            <div className="relative z-20 w-full max-w-5xl mx-auto">
+                {/* TOP BAR CHUẨN CÂN ĐỐI VỚI PHẦN TỬ GIẢ LẬP ĐỐI TRỌNG */}
+                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                    {/* BÊN TRÁI: Nút quay lại + phần tử giả lập vô hình để cân bằng với 3 phần tử bên phải */}
+                    <div className="flex-1 basis-0 flex items-center justify-start gap-2">
+                        <Link
+                            href="/tro-choi"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md shrink-0"
+                        >
+                            <ArrowLeft size={16} strokeWidth={2.5} />
+                            <span>Sảnh Trò Chơi</span>
+                        </Link>
+                        {/* Phần tử giả lập vô hình (invisible) để đẩy tiêu đề vào đúng tâm giữa màn hình */}
+                        <div className="invisible pointer-events-none select-none hidden md:flex items-center gap-2" aria-hidden="true">
+                            <div className="px-3 py-1.5 text-xs">000 🪙</div>
+                            <div className="px-3.5 py-1.5 text-xs">Lịch Sử</div>
+                            <div className="p-2"><Info size={16} /></div>
+                        </div>
+                    </div>
 
-                    <button onClick={() => setShowRules(true)} className="shrink-0 text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-2.5 md:px-3 py-1.5 rounded-full border border-red-800">
-                        <Info size={16} strokeWidth={2.5} /> <span className="hidden sm:inline">Luật</span>
-                    </button>
-                </div>
+                    {/* Ở GIỮA: Tiêu đề luôn nằm chính diện trung tâm */}
+                    <div className="flex flex-col items-center text-center shrink-0 px-2">
+                        <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2">
+                            <Sparkles className="h-5 w-5 text-yellow-400" />
+                            Lô Tô Đầu Xuân
+                        </h1>
+                        <div className="flex items-center gap-2 text-[10px] sm:text-xs text-yellow-200/70 mt-0.5">
+                            <span>Phiên: <strong className="font-mono text-yellow-300">#{(sessionId && sessionId.length >= 6) ? sessionId.slice(-6) : (sessionId || '---')}</strong></span>
+                            <span>•</span>
+                            <span className="text-green-300 animate-pulse font-medium">👥 {playerCount} đang chơi</span>
+                        </div>
+                    </div>
 
-                <div className="flex-1 flex flex-col items-center justify-center px-1 overflow-hidden text-center shrink-0">
-                    <h1 className="text-sm md:text-xl font-bold text-yellow-400 font-serif tracking-widest uppercase shadow-black drop-shadow-md truncate">
-                        Lô Tô Đầu Xuân
-                    </h1>
-                    <p className="text-[10px] md:text-xs text-red-300 truncate">Phiên: <span className="font-mono text-yellow-500">#{sessionId.slice(-6) || '---'}</span></p>
-                </div>
+                    {/* BÊN PHẢI: 3 thành phần (Xu, Lịch Sử, Luật) */}
+                    <div className="flex-1 basis-0 flex items-center justify-end gap-2">
+                        {/* Xu */}
+                        <div className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-full border border-yellow-400/30 shadow backdrop-blur-md" title={`${myCoins.toLocaleString('vi-VN')} Xu`}>
+                            <span className="text-yellow-300 font-bold text-xs sm:text-sm font-mono">{formatCoins(myCoins)}</span>
+                            <span className="text-xs">🪙</span>
+                        </div>
 
-                <div className="flex-1 flex justify-end items-center gap-2 md:gap-3">
-                    <button onClick={() => router.push('/tro-choi/loto/history')} className="shrink-0 text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800">
-                        <History size={16} strokeWidth={2.5} /> <span className="hidden sm:inline">Lịch Sử</span>
-                    </button>
+                        {/* Lịch sử */}
+                        <Link
+                            href="/tro-choi/loto/history"
+                            className="tet-btn-gold px-3.5 py-1.5 rounded-full text-xs font-bold shadow flex items-center gap-1"
+                        >
+                            <History size={14} />
+                            <span className="hidden sm:inline">Lịch Sử</span>
+                        </Link>
 
-                    <div className="flex items-center gap-1 bg-yellow-900/40 px-2 md:px-3 py-1 rounded-full border border-yellow-500/40 shrink-0 shadow-lg" title={`${myCoins.toLocaleString('vi-VN')} Xu`}>
-                        <span className="text-yellow-400 font-bold text-sm md:text-base truncate max-w-12.5 md:max-w-none text-center">
-                            {formatCoins(myCoins)}
-                        </span>
-                        <span className="text-xs md:text-sm shrink-0">🪙</span>
+                        {/* Luật */}
+                        <button
+                            onClick={() => setShowRules(true)}
+                            className="p-2 rounded-full border border-yellow-400/30 bg-black/30 text-yellow-300 hover:text-yellow-100 transition backdrop-blur-md"
+                            title="Xem luật chơi"
+                        >
+                            <Info size={16} />
+                        </button>
                     </div>
                 </div>
-            </div>
 
-            {/* KHU VỰC SÂN CHƠI CHÍNH VÀ MÀN HÌNH KHÓA */}
-            {gameState === 'CLOSED' ? (
-                // --- MÀN HÌNH KHI CHƯA TỚI TẾT HOẶC HẾT TẾT ---
-                <div className="relative z-20 flex-1 flex items-center justify-center p-4">
-                    <div className="bg-red-950/80 border border-yellow-500/50 rounded-2xl p-8 text-center shadow-2xl max-w-md w-full backdrop-blur-md animate-in zoom-in fade-in duration-500">
-                        <div className="text-6xl mb-4 opacity-80">🔒</div>
-                        <h2 className="text-2xl md:text-3xl font-bold text-yellow-400 font-serif mb-4">Sảnh Đã Đóng</h2>
-                        <p className="text-red-200 text-sm md:text-base leading-relaxed mb-6">
-                            Sảnh Lô Tô Đầu Xuân chỉ mở cửa vào đúng <strong className="text-yellow-500">3 ngày (Mùng 4, 5, 6 Tết)</strong>. <br />
+                {/* KHU VỰC SÂN CHƠI CHÍNH VÀ MÀN HÌNH KHÓA */}
+                {gameState === 'CLOSED' ? (
+                    <div className="max-w-md mx-auto my-12 tet-glass-gold p-8 rounded-3xl text-center shadow-2xl backdrop-blur-md border border-yellow-500/40">
+                        <div className="text-5xl mb-4">🔒</div>
+                        <h2 className="text-2xl font-bold font-serif tet-gold-text mb-3">Sảnh Đã Đóng</h2>
+                        <p className="text-yellow-200/80 text-sm leading-relaxed mb-6">
+                            Sảnh Lô Tô Đầu Xuân chỉ mở cửa vào đúng <strong className="text-yellow-400">3 ngày (Mùng 4, 5, 6 Tết)</strong>.<br />
                             Quý khách vui lòng quay lại sau nhé!
                         </p>
                         <button
                             onClick={() => router.push('/tro-choi')}
-                            className="bg-linear-to-r from-yellow-600 to-yellow-500 text-red-900 font-bold px-8 py-2.5 rounded-full shadow-[0_0_15px_rgba(234,179,8,0.4)] hover:scale-105 transition-transform"
+                            className="tet-btn-gold px-8 py-2.5 rounded-full font-bold text-sm shadow-lg hover:scale-105 transition-transform"
                         >
                             Quay lại Sảnh Trò Chơi
                         </button>
                     </div>
-                </div>
-            ) : (
-                // --- SÂN CHƠI CHÍNH KHI ĐANG MỞ SÒNG ---
-                <div className={`relative z-20 flex-1 flex w-full max-w-7xl mx-auto pt-20 px-2 md:px-6 gap-6 lg:gap-8 pb-10 transition-all duration-500
-                    ${myTickets.length > 0 ? 'flex-col lg:flex-row items-start' : 'flex-col items-center justify-center'}
-                `}>
+                ) : (
+                    <div className="w-full">
+                        {myTickets.length === 0 ? (
+                            /* Khi chưa có vé: căn giữa cân đối */
+                            <div className="max-w-md mx-auto flex flex-col items-center gap-6">
+                                <LotoCaller
+                                    gameState={gameState}
+                                    timeLeft={timeLeft}
+                                    drawnNumbers={drawnNumbers}
+                                    jackpot={jackpot}
+                                    totalTicketsSold={totalTicketsSold}
+                                    playerCount={playerCount}
+                                    waitingKinhCount={waitingKinhCount}
+                                />
 
-                    {/* 1. KHU VỰC BẦU SHOW + NÚT MUA VÉ */}
-                    <div className={`flex flex-col gap-4 w-full shrink-0 transition-all duration-500
-                        ${myTickets.length > 0 ? 'lg:w-2/5 xl:w-1/3 lg:sticky lg:top-24' : 'max-w-md'}
-                    `}>
-                        <LotoCaller
-                            gameState={gameState}
-                            timeLeft={timeLeft}
-                            drawnNumbers={drawnNumbers}
-                            jackpot={jackpot}
-                            totalTicketsSold={totalTicketsSold}
-                            playerCount={playerCount}
-                            waitingKinhCount={waitingKinhCount}
-                        />
+                                <button
+                                    onClick={handleBuyTicket}
+                                    disabled={gameState !== 'BUYING'}
+                                    className={`w-full flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-base sm:text-lg transition-all duration-300 shadow-xl border-2
+                                        ${gameState === 'BUYING'
+                                            ? 'bg-gradient-to-r from-red-600 to-amber-600 text-yellow-100 border-yellow-400 hover:scale-[1.02] active:scale-98 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.3)]'
+                                            : 'bg-black/40 text-stone-400 border-stone-700 cursor-not-allowed opacity-80'}
+                                    `}
+                                >
+                                    <Ticket size={20} />
+                                    Mua Vé Tham Gia (10 Xu)
+                                </button>
+                            </div>
+                        ) : (
+                            /* Khi đã có vé: bố cục 2 cột cân xứng trái / phải */
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                                {/* Cột trái: Bầu show + Nút mua vé */}
+                                <div className="lg:col-span-5 flex flex-col gap-5 sticky top-6">
+                                    <LotoCaller
+                                        gameState={gameState}
+                                        timeLeft={timeLeft}
+                                        drawnNumbers={drawnNumbers}
+                                        jackpot={jackpot}
+                                        totalTicketsSold={totalTicketsSold}
+                                        playerCount={playerCount}
+                                        waitingKinhCount={waitingKinhCount}
+                                    />
 
-                        {/* NÚT MUA VÉ NẰM NGAY DƯỚI BẦU SHOW */}
-                        <button
-                            onClick={handleBuyTicket}
-                            disabled={gameState !== 'BUYING' || myTickets.length >= 3}
-                            className={`w-full flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-lg md:text-xl transition-all duration-300 shadow-[0_10px_20px_rgba(0,0,0,0.5)] border-2
-                                ${gameState === 'BUYING' && myTickets.length < 3
-                                    ? 'bg-linear-to-r from-red-600 to-red-800 text-yellow-400 border-yellow-500 hover:scale-105 active:scale-95 cursor-pointer shadow-[0_0_20px_rgba(220,38,38,0.5)]'
-                                    : 'bg-gray-800 text-gray-500 border-gray-600 cursor-not-allowed opacity-90'}
-                            `}
-                        >
-                            <Ticket size={24} />
-                            {myTickets.length >= 3 ? 'Đã Mua Tối Đa Vé' : 'Mua Vé (10 Xu)'}
-                        </button>
+                                    <button
+                                        onClick={handleBuyTicket}
+                                        disabled={gameState !== 'BUYING' || myTickets.length >= 3}
+                                        className={`w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-base transition-all duration-300 shadow-xl border-2
+                                            ${gameState === 'BUYING' && myTickets.length < 3
+                                                ? 'bg-gradient-to-r from-red-600 to-amber-600 text-yellow-100 border-yellow-400 hover:scale-[1.02] active:scale-98 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.3)]'
+                                                : 'bg-black/40 text-stone-400 border-stone-700 cursor-not-allowed opacity-80'}
+                                        `}
+                                    >
+                                        <Ticket size={20} />
+                                        {myTickets.length >= 3 ? 'Đã Mua Tối Đa 3 Vé' : 'Mua Thêm Vé (10 Xu)'}
+                                    </button>
+                                </div>
+
+                                {/* Cột phải: Bàn vé của người chơi */}
+                                <div className="lg:col-span-7 flex flex-col gap-4">
+                                    <div className="flex items-center justify-between px-2">
+                                        <h3 className="font-serif text-lg font-bold text-yellow-300 flex items-center gap-2">
+                                            <span>🎟️</span> Vé Của Bạn ({myTickets.length}/3)
+                                        </h3>
+                                        <span className="text-xs text-yellow-200/60">Theo dõi số để bấm KINH!</span>
+                                    </div>
+                                    <div className="max-h-[75vh] overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-yellow-500/30 [&::-webkit-scrollbar-thumb]:rounded-full">
+                                        <TicketBoard
+                                            myTickets={myTickets}
+                                            drawnNumbers={drawnNumbers}
+                                            gameState={gameState}
+                                            onKinh={handleKinh}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
-
-                    {/* 2. KHU VỰC BÀN VÉ (Chỉ hiện khi có vé và cuộn không viền) */}
-                    {myTickets.length > 0 && (
-                        <div className="w-full lg:w-3/5 xl:w-2/3 max-h-[75vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pb-10 outline-none focus:outline-none">
-                            <TicketBoard
-                                myTickets={myTickets}
-                                drawnNumbers={drawnNumbers}
-                                gameState={gameState}
-                                onKinh={handleKinh}
-                            />
-                        </div>
-                    )}
-                </div>
-            )}
+                )}
+            </div>
 
             {/* POPUP LUẬT CHƠI LÔ TÔ */}
             {showRules && (
-                <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-                    <div className="bg-red-950 border border-yellow-500/50 rounded-2xl p-6 md:p-8 max-w-md w-full animate-in zoom-in duration-300 shadow-2xl">
-                        <h2 className="text-2xl font-bold text-yellow-400 font-serif mb-4 flex items-center gap-2 border-b border-red-800/50 pb-2">
-                            <Info /> Luật Chơi Lô Tô
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
+                    <div className="tet-glass-gold border border-yellow-500/50 rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl relative">
+                        <button
+                            onClick={() => setShowRules(false)}
+                            className="absolute top-4 right-4 text-yellow-400/80 hover:text-yellow-200 p-1"
+                        >
+                            <X size={20} />
+                        </button>
+                        <h2 className="text-2xl font-bold tet-gold-text font-serif mb-4 flex items-center gap-2 border-b border-yellow-500/20 pb-2">
+                            <Info size={22} className="text-yellow-400" />
+                            Luật Chơi Lô Tô
                         </h2>
-                        <ul className="text-red-100 text-sm md:text-base space-y-3 mb-6 list-disc pl-5">
+                        <ul className="text-yellow-100/90 text-sm space-y-3 mb-6 list-disc pl-5">
                             <li>Bạn có <strong className="text-yellow-400">10 phút</strong> để mua vé đầu ván. Mua tối đa <strong className="text-yellow-400">3 vé</strong> với giá 10 xu/vé.</li>
                             <li>Khi sòng đóng, hệ thống sẽ bốc 1 số ngẫu nhiên sau mỗi <strong className="text-yellow-400">10 giây</strong>.</li>
                             <li>Tờ vé đủ điều kiện KINH khi có <strong className="text-yellow-400">đúng 5 số trên cùng 1 hàng ngang</strong> khớp với các số đã bốc.</li>
                             <li>Ai bấm <strong>KINH!</strong> nhanh nhất sẽ ẵm trọn quỹ Jackpot. Nếu không ai Kinh, tiền được cộng dồn sang ván sau!</li>
                             <li><strong className="text-red-400">Lưu ý:</strong> Bấm Kinh khi chưa đủ 5 số sẽ bị phạt trừ <strong className="text-red-400">100 xu</strong>. Hãy nhìn kỹ vé chớp sáng rồi mới bấm nhé!</li>
                         </ul>
-                        <button onClick={() => setShowRules(false)} className="w-full bg-yellow-600 hover:bg-yellow-500 text-red-950 font-bold py-2.5 rounded-xl transition-colors">
+                        <button onClick={() => setShowRules(false)} className="w-full tet-btn-gold py-2.5 rounded-xl font-bold text-sm">
                             Đã Hiểu
                         </button>
                     </div>
@@ -272,24 +341,24 @@ export default function LotoPage() {
 
             {/* POPUP THÔNG BÁO CHIẾN THẮNG */}
             {winnerModal && (
-                <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-                    <div className="bg-linear-to-b from-red-900 to-red-950 border-4 border-yellow-500 rounded-3xl p-6 md:p-10 text-center shadow-[0_0_50px_rgba(250,204,21,0.5)] max-w-lg w-full animate-in zoom-in duration-300">
-                        <div className="text-6xl mb-4 animate-bounce">🎉</div>
-                        <h2 className="text-2xl md:text-4xl font-black text-yellow-400 mb-4 uppercase drop-shadow-md">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
+                    <div className="tet-glass-gold border-2 border-yellow-400 rounded-3xl p-6 md:p-8 text-center shadow-[0_0_50px_rgba(250,204,21,0.4)] max-w-md w-full">
+                        <div className="text-5xl mb-4 animate-bounce">🎉</div>
+                        <h2 className="text-2xl md:text-3xl font-black tet-gold-text mb-3 uppercase tracking-wider">
                             KẾT QUẢ VÁN ĐẤU
                         </h2>
-                        <p className="text-white text-lg md:text-xl font-medium mb-6 leading-relaxed">
+                        <p className="text-yellow-100 text-base font-medium mb-6 leading-relaxed">
                             {winnerModal.message}
                         </p>
-                        <div className="bg-black/50 border-2 border-yellow-600 rounded-xl py-4 mb-8 shadow-inner">
-                            <p className="text-yellow-500/80 text-sm uppercase font-bold mb-1">Giải Thưởng</p>
-                            <p className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-linear-to-r from-yellow-300 to-yellow-600">
-                                {formatCoins(winnerModal.jackpot)} <span className="text-3xl filter-none">🪙</span>
+                        <div className="bg-black/50 border border-yellow-500/40 rounded-xl py-3 mb-6 shadow-inner">
+                            <p className="text-yellow-300/80 text-xs uppercase font-bold mb-1">Giải Thưởng</p>
+                            <p className="text-3xl md:text-4xl font-black tet-gold-text">
+                                {formatCoins(winnerModal.jackpot)} <span className="text-2xl filter-none">🪙</span>
                             </p>
                         </div>
                         <button
                             onClick={() => setWinnerModal(null)}
-                            className="bg-linear-to-r from-yellow-500 to-yellow-600 text-red-950 font-black text-lg px-10 py-3 rounded-full hover:scale-105 active:scale-95 transition-all shadow-lg"
+                            className="tet-btn-gold px-8 py-2.5 rounded-full font-bold text-base shadow-lg hover:scale-105 active:scale-95 transition-all"
                         >
                             Đóng & Tiếp Tục
                         </button>

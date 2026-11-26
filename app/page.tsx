@@ -3,184 +3,237 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import axios from 'axios';
 import TetCountdown from '@/components/TetCountdown';
-import { X, Sparkles, LogOut, Settings } from 'lucide-react';
-import { checkTetState, parseJwt, formatCoins } from '@/utils/tetHelper';
+import TetTreeFlipCard from '@/components/TetTreeFlipCard';
+import { X, Sparkles, LogOut, Settings, Coins, Snowflake, User, ArrowRight } from 'lucide-react';
+import { checkTetState, formatCoins } from '@/utils/tetHelper';
+import api from '@/lib/api';
+import { getValidAuthToken, clearAuthData } from '@/utils/auth';
+
+type UserProfile = {
+  fullName?: string;
+  username?: string;
+  avatar?: string;
+  coins?: number;
+  snowflakes?: number;
+};
 
 export default function Home() {
-  const [calligraphies, setCalligraphies] = useState([]);
+  const [calligraphies, setCalligraphies] = useState<any[]>([]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userInfo, setUserInfo] = useState<any>(null);
-  const [userCoins, setUserCoins] = useState<number>(0);
+  const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   const [showPopup, setShowPopup] = useState(false);
   const [isFestivalTime, setIsFestivalTime] = useState(false);
-  const [tetMessage, setTetMessage] = useState('');
+  const [lunarYearName, setLunarYearName] = useState('');
+  const [isPreview, setIsPreview] = useState(false);
+  const [leftTab, setLeftTab] = useState<'tree' | 'gold_board'>('tree');
 
   useEffect(() => {
+    let preview: string | null = null;
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const p = params.get('preview');
+      if (p === 'tet' || p === 'countdown') {
+        preview = p;
+        setIsPreview(true);
+      }
+    }
+
     const currentState = checkTetState();
+    setLunarYearName(currentState.lunarYearName);
+
     const now = new Date().getTime();
     const tetTime = currentState.targetDate;
-    const endOfMung10 = tetTime + (10 * 24 * 60 * 60 * 1000);
+    const endOfMung10 = tetTime + 10 * 24 * 60 * 60 * 1000;
 
-    const isFestival = now >= tetTime && now <= endOfMung10;
-    setIsFestivalTime(isFestival);
-
-    if (now < tetTime) {
-      setTetMessage("Các trò chơi và hoạt động xin chữ, hái lộc sẽ chính thức mở vào lúc Giao Thừa và đóng lại vào cuối Mùng 10. Bạn hãy quay lại nhé!");
-    } else if (now > endOfMung10) {
-      setTetMessage("Cảm ơn bạn đã tham gia chơi các trò chơi, khai bút và hái lộc. Hẹn gặp lại bạn vào mùa Tết năm sau nhé!");
+    let isFestival = now >= tetTime && now <= endOfMung10;
+    if (preview === 'tet') {
+      isFestival = true;
+    } else if (preview === 'countdown') {
+      isFestival = false;
     }
+
+    setIsFestivalTime(isFestival);
 
     const fetchRecentCalligraphies = async () => {
       try {
-        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-        const response = await axios.get(`${API_URL}/calligraphy/recent`);
-
-        const filteredData = response.data.filter((item: any) => {
-          const itemTime = new Date(item.createdAt).getTime();
-          return itemTime >= tetTime && itemTime <= endOfMung10;
-        });
-
-        setCalligraphies(filteredData);
+        const response = await api.get('/calligraphy/recent');
+        const filteredData = Array.isArray(response.data)
+          ? response.data.filter((item: any) => {
+              const itemTime = new Date(item.createdAt).getTime();
+              return itemTime >= tetTime && itemTime <= endOfMung10;
+            })
+          : [];
+        setCalligraphies(filteredData.slice(0, 10));
       } catch (error) {
         console.error('Lỗi lấy Bảng vàng:', error);
       }
     };
 
-    const getCookie = (name: string) => {
-      const value = `; ${document.cookie}`;
-      const parts = value.split(`; ${name}=`);
-      if (parts.length === 2) return parts.pop()?.split(';').shift();
-      return null;
-    };
-
-    const token = getCookie('access_token');
+    const token = getValidAuthToken();
 
     if (token) {
       setIsLoggedIn(true);
       fetchRecentCalligraphies();
 
-      const decoded = parseJwt(token);
-      if (decoded) setUserInfo(decoded);
-
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      axios.get(`${API_URL}/users/profile`, {
-        headers: { Authorization: `Bearer ${token}` }
-      }).then(res => {
-        setUserCoins(res.data.coins || 0);
-      }).catch(err => console.error('Lỗi lấy thông tin xu:', err));
+      api
+        .get('/users/profile')
+        .then((res) => {
+          setUserInfo(res.data);
+        })
+        .catch((err) => console.error('Lỗi lấy profile:', err));
     } else {
       setIsLoggedIn(false);
-      const timer = setTimeout(() => setShowPopup(true), 1000);
+      const timer = setTimeout(() => {
+        if (!preview) setShowPopup(true);
+      }, 1200);
       return () => clearTimeout(timer);
     }
   }, []);
 
   const handleLogout = () => {
-    document.cookie = 'access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    clearAuthData();
     setIsLoggedIn(false);
     setUserInfo(null);
     window.location.reload();
   };
 
-  return (
-    <main className="relative min-h-screen flex flex-col items-center justify-between overflow-x-hidden font-sans">
+  const displayName = userInfo?.fullName || userInfo?.username || 'Bạn';
+  const userCoins = userInfo?.coins ?? 0;
+  const userSnowflakes = userInfo?.snowflakes ?? 0;
 
+  return (
+    <main className="relative min-h-screen flex flex-col items-center justify-between overflow-x-hidden font-sans selection:bg-yellow-400 selection:text-red-950">
       {/* BACKGROUND IMAGE & OVERLAY */}
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-linear-to-b from-red-900/70 via-black/40 to-red-900/80 fixed"></div>
+      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/80 via-black/55 to-red-950/90 fixed"></div>
 
       {/* --- HEADER NAVBAR --- */}
-      <header className="fixed top-0 left-0 w-full py-3 px-4 md:px-6 z-50 flex justify-between items-center bg-red-950/30 backdrop-blur-md border-b border-yellow-500/20 shadow-sm transition-all">
-
-        {/* LOGO: Ẩn chữ trên Mobile, chỉ hiện icon */}
-        <Link href="/" className="flex items-center gap-2 text-xl md:text-2xl font-bold text-yellow-400 font-serif drop-shadow-md hover:scale-105 transition-transform">
-          <Sparkles className="w-6 h-6 text-yellow-400 shrink-0" />
+      <header className="fixed top-0 left-0 w-full py-3 px-4 md:px-8 z-50 flex justify-between items-center bg-red-950/40 backdrop-blur-xl border-b border-yellow-500/25 shadow-lg transition-all">
+        {/* LOGO */}
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-xl md:text-2xl font-bold tet-gold-text font-serif drop-shadow-md hover:scale-105 transition-transform"
+        >
+          <Sparkles className="w-6 h-6 text-yellow-400 shrink-0 animate-pulse" />
           <span className="hidden sm:inline">Tết Countdown</span>
         </Link>
 
-        {/* USER INFO */}
+        {/* USER INFO & ASSETS: HOÁN ĐỔI COIN Ở GIỮA TÊN + AVATAR VÀ ĐĂNG XUẤT */}
         {isLoggedIn ? (
-          <div className="flex items-center gap-1 md:gap-2 bg-black/40 backdrop-blur-md pl-1 pr-2 py-1 rounded-full border border-yellow-500/30 shadow-lg">
-            {/* Xu */}
-            <div
-              className="flex items-center gap-1 bg-yellow-900/40 px-2 md:px-3 py-1 rounded-full border border-yellow-500/40 ml-1 shrink-0"
-              title={`${userCoins.toLocaleString('vi-VN')} Xu`}
-            >
-              <span className="text-yellow-400 font-bold text-sm md:text-base truncate max-w-12.5 md:max-w-none text-center">
-                {formatCoins(userCoins)}
-              </span>
-              <span className="text-xs md:text-sm shrink-0">🪙</span>
-            </div>
-
-            <div className="h-5 w-px bg-white/20 mx-1 shrink-0"></div>
-
-            {/* Nhóm Avatar + Tên + Settings (Bấm vào để qua trang Cài đặt) */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 bg-black/40 backdrop-blur-md pl-1.5 pr-2 py-1 rounded-full border border-yellow-500/30 shadow-xl">
+            {/* 1. AVATAR + TÊN (BẤM VÀO ĐỂ VÀO PROFILE) */}
             <Link
               href="/profile"
-              className="flex items-center gap-2 md:gap-3 px-2 py-1 rounded-full hover:bg-red-900/50 transition group"
+              className="flex items-center gap-2 px-1.5 py-0.5 rounded-full hover:bg-yellow-500/10 transition group"
               title="Cài đặt tài khoản"
             >
-              {/* Avatar */}
               {userInfo?.avatar ? (
-                <img src={userInfo.avatar} alt="Avatar" className="w-8 h-8 md:w-9 md:h-9 rounded-full border border-yellow-500/50 object-cover shrink-0" />
+                <img
+                  src={userInfo.avatar}
+                  alt="Avatar"
+                  referrerPolicy="no-referrer"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-yellow-400/70 object-cover shrink-0 shadow-sm"
+                />
               ) : (
-                <div className="w-8 h-8 md:w-9 md:h-9 bg-linear-to-br from-yellow-400 to-yellow-600 text-red-900 flex items-center justify-center rounded-full font-bold shadow-inner shrink-0">
-                  <span className="text-sm uppercase">{userInfo?.fullName?.charAt(0) || userInfo?.username?.charAt(0) || 'U'}</span>
+                <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br from-yellow-400 to-amber-600 text-red-950 flex items-center justify-center rounded-full font-bold shadow-inner shrink-0">
+                  <User className="w-4 h-4" />
                 </div>
               )}
 
-              {/* Tên */}
-              <span className="text-white font-medium text-sm md:text-base max-w-25 truncate md:max-w-37.5 group-hover:text-yellow-400 transition">
-                {userInfo?.fullName || userInfo?.username}
+              <span className="text-white font-medium text-xs sm:text-sm max-w-20 truncate sm:max-w-28 group-hover:text-yellow-300 transition">
+                {displayName}
               </span>
 
-              {/* Icon Settings */}
-              <Settings className="w-4 h-4 text-white/50 group-hover:text-yellow-400 transition" />
+              <Settings className="w-3.5 h-3.5 text-white/50 group-hover:text-yellow-300 transition shrink-0" />
             </Link>
 
-            {/* Vách ngăn dọc */}
-            <div className="h-6 w-px bg-white/20 mx-1"></div>
+            <div className="h-5 w-px bg-yellow-400/20 shrink-0"></div>
 
-            {/* Nút Đăng xuất */}
+            {/* 2. COIN + SNOWFLAKE (Ở GIỮA) */}
+            <div className="flex items-center gap-1.5">
+              {/* XU LỘC */}
+              <div
+                className="flex items-center gap-1 bg-yellow-500/15 px-2.5 py-1 rounded-full border border-yellow-500/40 shrink-0"
+                title={`${userCoins.toLocaleString('vi-VN')} Xu Lộc`}
+              >
+                <span className="text-yellow-300 font-bold text-xs sm:text-sm">
+                  {formatCoins(userCoins)}
+                </span>
+                <span className="text-xs shrink-0">🪙</span>
+              </div>
+
+              {/* BÔNG TUYẾT (ĐỒNG BỘ TỪ MONGODB) */}
+              <div
+                className="hidden xs:flex items-center gap-1 bg-sky-500/15 px-2.5 py-1 rounded-full border border-sky-400/40 shrink-0"
+                title={`${userSnowflakes.toLocaleString('vi-VN')} Bông Tuyết`}
+              >
+                <span className="text-sky-300 font-bold text-xs sm:text-sm">
+                  {userSnowflakes >= 1000 ? `${(userSnowflakes / 1000).toFixed(1)}k` : userSnowflakes}
+                </span>
+                <Snowflake className="h-3.5 w-3.5 text-sky-300 shrink-0" />
+              </div>
+            </div>
+
+            <div className="h-5 w-px bg-yellow-400/20 shrink-0"></div>
+
+            {/* 3. NÚT ĐĂNG XUẤT */}
             <button
               onClick={handleLogout}
-              className="p-2 text-white/70 hover:text-red-400 hover:bg-red-900/50 rounded-full transition focus:outline-none"
+              className="p-1.5 text-white/60 hover:text-red-300 hover:bg-red-900/40 rounded-full transition focus:outline-none"
               title="Đăng xuất"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-4 h-4" />
             </button>
-
           </div>
         ) : (
-          <Link href="/login" className="bg-linear-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 text-red-900 font-bold px-5 py-1.5 md:px-6 md:py-2 rounded-full shadow-lg transform transition-transform hover:scale-105 text-sm md:text-base">
+          <Link
+            href="/login"
+            className="tet-btn-gold px-5 py-2 rounded-full text-xs sm:text-sm font-bold shadow-lg transform transition-transform hover:scale-105"
+          >
             Đăng Nhập
           </Link>
         )}
       </header>
 
-      {/* --- POPUP KHAI XUÂN --- */}
+      {/* --- POPUP KHAI XUÂN CHO KHÁCH CHƯA ĐĂNG NHẬP --- */}
       {!isLoggedIn && showPopup && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 animate-in fade-in duration-300">
-          <div className="relative bg-linear-to-b from-red-900 to-red-950 border-2 border-yellow-500 rounded-2xl p-8 max-w-sm w-full text-center shadow-[0_0_30px_rgba(234,179,8,0.3)] transform transition-all scale-100">
+        <div
+          className="fixed inset-0 z-60 flex items-center justify-center bg-black/70 backdrop-blur-md px-4 animate-in fade-in duration-300"
+          onClick={() => setShowPopup(false)}
+        >
+          <div
+            className="relative tet-glass-gold p-7 sm:p-8 max-w-sm w-full text-center rounded-3xl shadow-[0_0_50px_rgba(234,179,8,0.3)] border-2 border-yellow-400 transform transition-all"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               onClick={() => setShowPopup(false)}
-              className="absolute top-3 right-3 text-red-300 hover:text-yellow-400 transition-colors focus:outline-none"
+              className="absolute top-3.5 right-3.5 text-red-200 hover:text-yellow-300 p-1 rounded-full transition-colors focus:outline-none"
+              title="Đóng"
             >
-              <X size={24} />
+              <X size={20} />
             </button>
 
-            <div className="text-6xl mb-4 animate-bounce">🧧</div>
-            <h3 className="text-2xl text-yellow-400 font-bold font-serif mb-2">Khai Xuân Đón Lộc</h3>
-            <p className="text-red-100 mb-6 text-sm">Đăng nhập ngay để xin chữ Ông Đồ AI và tham gia các trò chơi dân gian!</p>
+            <div className="mx-auto mb-4 flex h-18 w-18 items-center justify-center rounded-2xl border border-yellow-400/40 bg-yellow-400/10 text-4xl shadow-inner animate-bounce">
+              🧧
+            </div>
+            <div className="mb-2 flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-yellow-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              Mừng Xuân Mới
+              <Sparkles className="h-3.5 w-3.5" />
+            </div>
+            <h3 className="text-2xl font-serif font-bold tet-gold-text mb-2">Khai Xuân Đón Lộc</h3>
+            <p className="text-red-100/90 mb-6 text-xs sm:text-sm leading-relaxed">
+              Đăng nhập ngay để xin chữ Thư Pháp Ông Đồ AI, hái lộc đầu năm và trải nghiệm các trò chơi dân gian rực rỡ!
+            </p>
             <Link
               href="/login"
-              className="inline-block bg-linear-to-r from-yellow-500 to-yellow-400 hover:from-yellow-400 hover:to-yellow-300 text-red-900 font-bold text-base py-3 px-8 rounded-full shadow-lg transform transition-transform hover:scale-105"
+              className="inline-flex w-full items-center justify-center gap-2 tet-btn-gold py-3 px-6 rounded-full text-sm font-bold shadow-lg"
             >
-              Đăng Nhập / Đăng Ký
+              <span>Đăng Nhập / Đăng Ký</span>
+              <ArrowRight size={16} />
             </Link>
           </div>
         </div>
@@ -189,72 +242,173 @@ export default function Home() {
       {/* --- NỘI DUNG CHÍNH --- */}
       <div className="relative z-20 w-full max-w-7xl px-4 grow flex flex-col justify-center pt-24 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center w-full">
-
-          {/* CỘT GIỮA: COUNTDOWN */}
+          {/* CỘT GIỮA: COUNTDOWN ĐƯỢC THIẾT KẾ VỪA VẶN, VỪA MẮT */}
           <div className="lg:col-span-6 lg:col-start-4 order-1 lg:order-2 flex flex-col items-center justify-center w-full">
             <TetCountdown />
           </div>
 
-          {/* CÁC TÍNH NĂNG & BẢNG VÀNG */}
-          {isLoggedIn && (
+          {/* CỘT TRÁI & PHẢI HIỂN THỊ KHI ĐĂNG NHẬP HOẶC KHI ĐANG XEM PREVIEW */}
+          {(isLoggedIn || isPreview) && (
             <>
               {isFestivalTime ? (
                 <>
-                  {/* CỘT TRÁI: BẢNG VÀNG */}
+                  {/* CỘT TRÁI: THẺ CÂY TẾT 3D HOẶC BẢNG VÀNG KHAI BÚT */}
                   <div className="lg:col-span-3 lg:col-start-1 order-3 lg:order-1 w-full">
-                    <div className="w-full bg-black/40 backdrop-blur-md border border-red-500/30 rounded-2xl p-5 shadow-2xl">
-                      <h2 className="text-xl font-bold text-yellow-400 mb-4 flex items-center justify-center gap-2 font-serif">
-                        <span>📜</span> Bảng Vàng Xin Chữ
-                      </h2>
-                      <div className="space-y-3 max-h-[50vh] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                        {calligraphies.map((item: any) => (
-                          <div key={item._id} className="bg-red-950/40 p-3 rounded-xl border border-red-800/50 flex items-center gap-3 hover:bg-red-900/60 transition-colors">
-                            <div className="shrink-0 w-12 h-12 bg-linear-to-br from-yellow-400 to-yellow-600 text-red-900 flex items-center justify-center rounded-full text-2xl font-bold font-serif shadow-inner border border-yellow-300">
-                              {item.givenWord}
-                            </div>
-                            <div className="overflow-hidden">
-                              <p className="font-bold text-sm text-white truncate">
-                                {item.user?.fullName || item.userName}
-                              </p>
-                              <p className="text-xs text-red-200 line-clamp-2 italic leading-tight">"{item.poem}"</p>
-                            </div>
-                          </div>
-                        ))}
-                        {calligraphies.length === 0 && (
-                          <p className="text-center text-sm text-red-300/60 italic py-4">Chưa có ai xin chữ. Hãy là người đầu tiên!</p>
-                        )}
+                    <div className="flex flex-col gap-3 w-full">
+                      {/* BỘ CHUYỂN TAB CÂY TẾT 3D & BẢNG VÀNG */}
+                      <div className="flex items-center justify-center p-1 bg-black/45 rounded-full border border-yellow-500/30 max-w-xs mx-auto w-full backdrop-blur-md">
+                        <button
+                          type="button"
+                          onClick={() => setLeftTab('tree')}
+                          className={`flex-1 py-1 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                            leftTab === 'tree'
+                              ? 'bg-gradient-to-r from-yellow-400 to-amber-500 text-red-950 shadow-md'
+                              : 'text-yellow-200/80 hover:text-white'
+                          }`}
+                        >
+                          🎋 Cây Tết 3D
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLeftTab('gold_board')}
+                          className={`flex-1 py-1 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                            leftTab === 'gold_board'
+                              ? 'bg-gradient-to-r from-yellow-400 to-amber-500 text-red-950 shadow-md'
+                              : 'text-yellow-200/80 hover:text-white'
+                          }`}
+                        >
+                          📜 Bảng Vàng ({calligraphies.length})
+                        </button>
                       </div>
+
+                      {leftTab === 'tree' ? (
+                        <TetTreeFlipCard
+                          isFestivalTime={true}
+                          lunarYearName={lunarYearName}
+                          enableFlip={true}
+                        />
+                      ) : (
+                        <div
+                          className="w-full rounded-3xl border border-yellow-400/35 bg-black/40 p-4 sm:p-5 shadow-2xl backdrop-blur-xl flex flex-col justify-between"
+                          style={{ minHeight: '340px' }}
+                        >
+                          {/* HEADER CÂN ĐỐI VỚI CÂY TẾT 3D */}
+                          <div className="text-center mb-2">
+                            <h2 className="font-serif text-lg sm:text-xl font-bold text-yellow-300 flex items-center justify-center gap-2">
+                              <span>📜</span>
+                              <span>Bảng Vàng Khai Bút</span>
+                            </h2>
+                            <p className="text-xs text-red-100/85 mt-0.5">
+                              Lời chúc & chữ lộc đầu xuân
+                            </p>
+                            <div className="my-2.5 h-px bg-gradient-to-r from-transparent via-yellow-400/35 to-transparent" />
+                          </div>
+
+                          {/* DANH SÁCH LỜI CHÚC THƯ HỌA (CHỮ TO RÕ, NỔI BẬT) */}
+                          <div className="flex-1 space-y-2.5 max-h-[220px] overflow-y-auto pr-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                            {calligraphies.map((item: any) => (
+                              <Link
+                                key={item._id}
+                                href={`/chu-ong-do/${item._id}`}
+                                className="group block outline-none"
+                                title="Bấm để xem bức thư pháp khai xuân"
+                              >
+                                <div className="group relative overflow-hidden rounded-xl border border-yellow-500/25 bg-gradient-to-r from-red-950/70 via-black/50 to-amber-950/60 p-2.5 shadow-sm backdrop-blur-md transition-all duration-200 hover:border-yellow-400/60 hover:bg-red-950/75 hover:-translate-y-0.5 flex items-center gap-3">
+                                  {/* Ô CHỮ THƯ PHÁP TO RÕ, ĐẬM ĐÀ */}
+                                  <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-yellow-400/60 bg-gradient-to-br from-red-800 via-red-900 to-amber-950 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+                                    <span className="font-serif font-black text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-yellow-300 to-amber-400 drop-shadow">
+                                      {item.givenWord}
+                                    </span>
+                                  </div>
+
+                                  {/* LỜI CHÚC XUÂN (FONT RÕ RÀNG, DỄ ĐỌC) */}
+                                  <div className="overflow-hidden min-w-0 flex-1">
+                                    <p className="text-xs sm:text-sm text-yellow-100/95 font-serif italic leading-relaxed line-clamp-2">
+                                      "{item.poem}"
+                                    </p>
+                                  </div>
+                                </div>
+                              </Link>
+                            ))}
+
+                            {calligraphies.length === 0 && (
+                              <div className="my-auto flex flex-col items-center justify-center text-center py-5 px-2">
+                                <p className="text-3xl mb-1.5 opacity-80 animate-pulse">🏮</p>
+                                <p className="text-xs sm:text-sm text-yellow-100/85 font-serif italic mb-2.5">
+                                  Chưa có lời chúc nào hôm nay.
+                                </p>
+                                <Link
+                                  href="/xin-chu"
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-400/15 px-3.5 py-1 text-xs font-bold text-yellow-300 hover:bg-yellow-400/25 transition hover:scale-105"
+                                >
+                                  <span>Khai bút xin chữ</span>
+                                  <span>→</span>
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* FOOTER GHI CHÚ */}
+                          <div className="mt-2 pt-1.5 border-t border-yellow-500/15 text-center">
+                            <p className="text-[11px] text-yellow-200/60 font-sans">
+                              Nhấn vào chữ để xem chi tiết bức thư pháp
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* CỘT PHẢI: 3 TÍNH NĂNG */}
-                  <div className="lg:col-span-3 lg:col-start-10 order-2 lg:order-3 w-full flex flex-col gap-4">
-                    <Link href="/xin-chu" className="group block">
-                      <div className="bg-red-900/60 backdrop-blur-sm border-2 border-yellow-500/50 hover:border-yellow-400 rounded-xl p-4 flex items-center gap-4 shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:bg-red-800/80">
-                        <div className="text-4xl group-hover:scale-110 transition-transform">🧧</div>
-                        <div>
-                          <h3 className="text-lg font-bold text-yellow-400">Xin Chữ Đầu Năm</h3>
-                          <p className="text-xs text-red-200">Ông Đồ AI tặng chữ</p>
+                  {/* CỘT PHẢI: 4 CHỨC NĂNG ĐỒNG BỘ (KHÔNG BADGE DƯ THỪA) */}
+                  <div className="lg:col-span-3 lg:col-start-10 order-2 lg:order-3 w-full flex flex-col gap-3">
+                    {/* 1. XIN CHỮ */}
+                    <Link href="/xin-chu" className="group block outline-none">
+                      <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
+                        <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
+                          🧧
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Xin Chữ Đầu Năm</h3>
+                          <p className="text-xs text-red-100/80 mt-0.5">Ông Đồ AI tặng chữ</p>
                         </div>
                       </div>
                     </Link>
 
-                    <Link href="/hai-loc" className="group block">
-                      <div className="bg-red-900/60 backdrop-blur-sm border-2 border-yellow-500/50 hover:border-yellow-400 rounded-xl p-4 flex items-center gap-4 shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:bg-green-800/80">
-                        <div className="text-4xl group-hover:scale-110 transition-transform">🌳</div>
-                        <div>
-                          <h3 className="text-lg font-bold text-yellow-400">Hái Lộc Đầu Xuân</h3>
-                          <p className="text-xs text-red-200">Rút quẻ rước tài lộc</p>
+                    {/* 2. HÁI LỘC: EMOJI CÂY 🌳 */}
+                    <Link href="/hai-loc" className="group block outline-none">
+                      <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
+                        <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
+                          🌳
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Hái Lộc Đầu Xuân</h3>
+                          <p className="text-xs text-red-100/80 mt-0.5">Rút quẻ rước tài lộc</p>
                         </div>
                       </div>
                     </Link>
 
-                    <Link href="/tro-choi" className="group block">
-                      <div className="bg-red-900/60 backdrop-blur-sm border-2 border-yellow-500/50 hover:border-yellow-400 rounded-xl p-4 flex items-center gap-4 shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:bg-orange-800/80">
-                        <div className="text-4xl group-hover:scale-110 transition-transform">🎲</div>
-                        <div>
-                          <h3 className="text-lg font-bold text-yellow-400">Trò Chơi Dân Gian</h3>
-                          <p className="text-xs text-red-200">Bầu cua, Lô tô</p>
+                    {/* 3. CÂY TẾT CỦA TÔI */}
+                    <Link href="/cay-tet" className="group block outline-none">
+                      <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
+                        <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
+                          🎋
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Cây Tết Của Tôi</h3>
+                          <p className="text-xs text-red-100/80 mt-0.5">Treo lì xì & gửi lời chúc</p>
+                        </div>
+                      </div>
+                    </Link>
+
+                    {/* 4. TRÒ CHƠI DÂN GIAN */}
+                    <Link href="/tro-choi" className="group block outline-none">
+                      <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
+                        <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
+                          🎲
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Trò Chơi Dân Gian</h3>
+                          <p className="text-xs text-red-100/80 mt-0.5">Bầu cua, Lô tô</p>
                         </div>
                       </div>
                     </Link>
@@ -262,54 +416,96 @@ export default function Home() {
                 </>
               ) : (
                 <>
-                  {/* CỘT TRÁI: THÔNG BÁO ĐÓNG CỬA (Ở VỊ TRÍ BẢNG VÀNG) */}
-                  <div className="lg:col-span-3 lg:col-start-1 order-3 lg:order-1 w-full flex flex-col items-center justify-center text-center p-6 bg-black/40 backdrop-blur-md rounded-2xl border border-yellow-500/30 shadow-2xl min-h-75">
-                    <div className="text-5xl mb-3 opacity-80 animate-pulse">🌸</div>
-                    <h2 className="text-xl font-bold text-yellow-400 font-serif mb-3 leading-snug">
-                      Hội Xuân Khép Lại
-                    </h2>
-                    <p className="text-red-200 text-sm leading-relaxed">
-                      {tetMessage}
-                    </p>
+                  {/* TRƯỜNG HỢP CHƯA ĐẾN TẾT (HOẶC ĐÃ HẾT TẾT): LOGIC NHƯ CŨ */}
+                  {/* CỘT TRÁI: THẺ CÂY TẾT TĨNH KHI CHƯA TỚI TẾT (KHÔNG CHO LẬT) */}
+                  <div className="lg:col-span-3 lg:col-start-1 order-3 lg:order-1 w-full">
+                    <TetTreeFlipCard
+                      isFestivalTime={false}
+                      lunarYearName={lunarYearName}
+                      enableFlip={false}
+                    />
                   </div>
 
-                  {/* CỘT PHẢI: 3 TÍNH NĂNG (TRẠNG THÁI DISABLED) */}
-                  <div className="lg:col-span-3 lg:col-start-10 order-2 lg:order-3 w-full flex flex-col gap-4">
-                    <div className="bg-red-950/40 backdrop-blur-sm border-2 border-yellow-500/20 rounded-xl p-4 flex items-center gap-4 shadow-inner opacity-50 grayscale cursor-not-allowed">
-                      <div className="text-4xl">🧧</div>
-                      <div>
-                        <h3 className="text-lg font-bold text-yellow-400/50">Xin Chữ Đầu Năm</h3>
-                        <p className="text-xs text-red-200/50">Chưa mở hội</p>
-                      </div>
+                  {/* CỘT PHẢI: 4 CHỨC NĂNG Ở TRẠNG THÁI CHƯA MỞ HỘI (VẪN CHO BẤM, CON TRỎ NOT-ALLOWED & MÀU SẮC DISABLED) */}
+                  <div className="lg:col-span-3 lg:col-start-10 order-2 lg:order-3 w-full flex flex-col gap-3">
+                    {/* THÔNG BÁO MỞ HỘI TRÊN CÙNG CỘT PHẢI */}
+                    <div className="text-center grayscale opacity-60">
+                      <span className="inline-block rounded-full border border-yellow-400/25 bg-black/40 px-3 py-1 text-[11px] font-semibold text-yellow-200/90 shadow">
+                        🔒 Mở hội lúc 00:00 Giao Thừa (Mùng 1 Tết)
+                      </span>
                     </div>
 
-                    <div className="bg-red-950/40 backdrop-blur-sm border-2 border-yellow-500/20 rounded-xl p-4 flex items-center gap-4 shadow-inner opacity-50 grayscale cursor-not-allowed">
-                      <div className="text-4xl">🌳</div>
-                      <div>
-                        <h3 className="text-lg font-bold text-yellow-400/50">Hái Lộc Đầu Xuân</h3>
-                        <p className="text-xs text-red-200/50">Chưa mở hội</p>
+                    {/* 1. XIN CHỮ */}
+                    <Link
+                      href="/xin-chu"
+                      className="cursor-not-allowed group block outline-none"
+                      title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem giới thiệu & lịch sử"
+                    >
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                        <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🧧</div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Xin Chữ Đầu Năm</h3>
+                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                        </div>
                       </div>
-                    </div>
+                    </Link>
 
-                    <div className="bg-red-950/40 backdrop-blur-sm border-2 border-yellow-500/20 rounded-xl p-4 flex items-center gap-4 shadow-inner opacity-50 grayscale cursor-not-allowed">
-                      <div className="text-4xl">🎲</div>
-                      <div>
-                        <h3 className="text-lg font-bold text-yellow-400/50">Trò Chơi Dân Gian</h3>
-                        <p className="text-xs text-red-200/50">Chưa mở hội</p>
+                    {/* 2. HÁI LỘC: EMOJI CÂY 🌳 */}
+                    <Link
+                      href="/hai-loc"
+                      className="cursor-not-allowed group block outline-none"
+                      title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem giới thiệu & lịch sử"
+                    >
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                        <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🌳</div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Hái Lộc Đầu Xuân</h3>
+                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                        </div>
                       </div>
-                    </div>
+                    </Link>
+
+                    {/* 3. CÂY TẾT CỦA TÔI */}
+                    <Link
+                      href="/cay-tet"
+                      className="cursor-not-allowed group block outline-none"
+                      title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để vào Vườn Cây Tết"
+                    >
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                        <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🎋</div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Cây Tết Của Tôi</h3>
+                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                        </div>
+                      </div>
+                    </Link>
+
+                    {/* 4. TRÒ CHƠI DÂN GIAN */}
+                    <Link
+                      href="/tro-choi"
+                      className="cursor-not-allowed group block outline-none"
+                      title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem sòng cược"
+                    >
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                        <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🎲</div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Trò Chơi Dân Gian</h3>
+                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                        </div>
+                      </div>
+                    </Link>
                   </div>
                 </>
               )}
             </>
           )}
-
         </div>
       </div>
 
+      {/* FOOTER: NỘI DUNG NGUYÊN BẢN CŨ THEO YÊU CẦU */}
       <footer className="relative z-20 text-white/50 text-xs md:text-sm w-full text-center pb-4 pt-4">
         <p>© {new Date().getFullYear()} Developed by Mr.T • Happy Lunar New Year</p>
       </footer>
-    </main >
+    </main>
   );
 }

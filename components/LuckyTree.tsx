@@ -6,8 +6,11 @@ import Image from 'next/image';
 import axios from 'axios';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
+import Link from 'next/link';
 import { ArrowLeft, History, Gift, Sparkles, Info, X } from 'lucide-react';
 import { Solar } from 'lunar-javascript';
+import { getValidAuthToken } from '@/utils/auth';
+import api from '@/lib/api';
 
 interface LuckyResult {
     id: string;
@@ -61,7 +64,7 @@ export default function LuckyTree() {
         setLoading(true);
         setError('');
 
-        const token = document.cookie.split('; ').find(row => row.startsWith('access_token='))?.split('=')[1];
+        const token = getValidAuthToken();
         if (!token) return router.push('/login');
 
         try {
@@ -104,136 +107,148 @@ export default function LuckyTree() {
     if (!mounted) return <div className="min-h-screen bg-red-900"></div>;
 
     return (
-        <div className="relative min-h-screen flex items-center justify-center font-sans overflow-x-hidden py-10 px-4">
-            {/* BACKGROUND CHUNG */}
+        <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
+            {/* BACKGROUND */}
             <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
+                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/80 via-black/50 to-red-900/90 fixed"></div>
+            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             {/* PHÁO GIẤY PHẢI NẰM TRÊN CÙNG */}
             {result && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} className="z-100 fixed top-0 left-0 pointer-events-none" />}
 
-            {/* Mở rộng max-w-6xl để chứa Layout 2 cột trên PC */}
-            <div className="relative z-20 w-full max-w-6xl bg-black/40 backdrop-blur-md border border-yellow-500/30 rounded-3xl shadow-2xl p-6 md:p-8 transition-all duration-500">
+            {/* CONTAINER CHUẨN MAX-W-5XL */}
+            <div className="relative z-20 max-w-5xl mx-auto">
+                {/* TOP BAR CHUẨN CÂN ĐỐI */}
+                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                    <div className="flex-1 basis-0 flex items-center justify-start">
+                        <Link
+                            href="/"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md shrink-0"
+                        >
+                            <ArrowLeft size={16} strokeWidth={2.5} />
+                            <span>Trang Chủ</span>
+                        </Link>
+                    </div>
 
-                {/* HEADER */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-red-800/50">
-                    <button onClick={() => router.push('/')} className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800">
-                        <ArrowLeft size={18} strokeWidth={2.5} />
-                        <span className="hidden sm:inline">Trang Chủ</span>
-                    </button>
-                    <h1 className="text-xl md:text-3xl font-bold text-yellow-400 font-serif flex items-center gap-2">
-                        <Gift className="text-yellow-500 hidden sm:block" size={24} /> Hái Lộc Đầu Xuân
+                    <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2 shrink-0 px-2 text-center">
+                        <Sparkles className="h-5 w-5 text-yellow-400" />
+                        Hái Lộc Đầu Xuân
                     </h1>
-                    <button onClick={() => router.push('/lucky-buds-history')} className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800">
-                        <History size={18} strokeWidth={2.5} />
-                        <span className="hidden sm:inline">Lịch Sử</span>
-                    </button>
+
+                    <div className="flex-1 basis-0 flex items-center justify-end">
+                        <Link
+                            href="/lucky-buds-history"
+                            className="tet-btn-gold px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-lg flex items-center gap-1.5 shrink-0"
+                        >
+                            <History size={16} />
+                            <span className="hidden sm:inline">Lịch Sử</span>
+                        </Link>
+                    </div>
                 </div>
 
+                {/* THÔNG BÁO LỖI NẾU CÓ */}
                 {error && (
-                    <div className="mb-6 p-4 max-w-2xl mx-auto bg-red-900/80 border border-red-500/50 rounded-xl text-yellow-300 text-center shadow-inner font-semibold animate-bounce-in">
+                    <div className="mb-6 p-4 max-w-2xl mx-auto bg-red-900/70 border border-red-500/50 rounded-2xl text-yellow-200 text-center shadow-inner font-semibold animate-bounce-in text-sm">
                         {error}
                     </div>
                 )}
 
-                {/* ================= BỐ CỤC 2 CỘT ================= */}
-                <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
+                {/* NỘI DUNG CHÍNH TRONG TET-GLASS */}
+                <div className="tet-glass rounded-3xl p-6 sm:p-8 border border-yellow-500/30 shadow-2xl transition-all duration-300">
+                    <div className="flex flex-col lg:flex-row gap-8 items-stretch w-full">
+                        {/* CỘT TRÁI (Cây Lộc - TỰ ĐỘNG CÂN BẰNG CHIỀU CAO VỚI CỘT PHẢI) */}
+                        <div className="w-full lg:w-7/12 flex flex-col items-center justify-center">
+                            {!isFestivalTime ? (
+                                <div className="w-full h-full min-h-[380px] flex flex-col items-center justify-center p-6 sm:p-10 bg-red-950/60 border border-yellow-500/30 rounded-2xl text-center shadow-inner">
+                                    <div className="text-5xl mb-4 opacity-70 animate-pulse">🔒</div>
+                                    <h3 className="text-2xl font-bold text-yellow-300 mb-3 font-serif">Chưa đến giờ khai lộc</h3>
+                                    <p className="text-red-200/90 text-sm sm:text-base mb-6 leading-relaxed max-w-md">
+                                        Hội hái lộc chỉ diễn ra vào đúng <strong className="text-yellow-400 font-bold">3 ngày Tết (Mùng 1, 2, 3 Âm lịch)</strong>.<br />
+                                        Quý khách vui lòng xem lại <strong className="text-yellow-400 font-bold">Lịch sử hái lộc</strong> ở góc trên nhé!
+                                    </p>
+                                    <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-900/60 border border-red-500/40 rounded-full text-yellow-300 text-xs sm:text-sm shadow-md">
+                                        ✨ <strong className="font-bold">Đặc biệt:</strong> Khung giờ Giao Thừa (00:00 - 00:59 Mùng 1) có tỷ lệ rớt siêu lộc khủng!
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center animate-in fade-in zoom-in duration-500 w-full">
+                                    <p className="text-red-200 text-center mb-4 italic font-handwriting text-xl">
+                                        Nhấp vào một bao lì xì trên cây để rước tài lộc về nhà! <br />
+                                        <span className="text-xs text-yellow-400/80 not-italic font-sans">(Mỗi ngày chỉ được hái 1 lần)</span>
+                                    </p>
 
-                    {/* CỘT TRÁI (Cây Lộc) */}
-                    <div className="w-full lg:w-7/12 flex flex-col items-center">
-                        {!isFestivalTime ? (
-                            <div className="w-full mt-8 p-6 bg-red-950/60 border border-yellow-500/30 rounded-2xl text-center shadow-inner">
-                                <div className="text-4xl mb-3 opacity-60">🔒</div>
-                                <h3 className="text-xl font-bold text-yellow-400 mb-2">Chưa đến giờ khai lộc</h3>
-                                <p className="text-red-200 text-sm mb-4 leading-relaxed">
-                                    Hội hái lộc chỉ diễn ra vào đúng <strong className="text-yellow-500">3 ngày Tết (Mùng 1, 2, 3)</strong>.<br />
-                                    Quý khách vui lòng xem lại <strong className="text-yellow-500">Lịch sử hái lộc</strong> ở góc trên nhé!
-                                </p>
-                                <div className="inline-block px-4 py-2 bg-red-900/50 border border-red-500/30 rounded-lg text-yellow-300 text-xs shadow-inner">
-                                    ✨ <strong className="font-bold">Đặc biệt:</strong> Khung giờ Giao Thừa (00:00 - 00:59 Mùng 1) có tỷ lệ rớt siêu lộc khủng!
+                                    <div className="relative w-70 h-95 md:w-87.5 md:h-112.5 mb-6">
+                                        <Image src={treeImage} alt="Cây Hoa Tết" fill className={`object-contain transition-opacity duration-300 ${loading ? 'opacity-50 blur-sm' : 'opacity-100'}`} priority />
+                                        {loading && (
+                                            <div className="absolute inset-0 flex items-center justify-center z-20">
+                                                <div className="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
+                                            </div>
+                                        )}
+                                        {!loading && !hasPickedToday && activeBuds.map((pos, index) => (
+                                            <button
+                                                key={index} onClick={handlePickBud}
+                                                className={`absolute w-10 h-14 md:w-14 md:h-20 transition hover:scale-125 focus:outline-none ${pos.delay ? 'animate-swing-delayed' : 'animate-swing'}`}
+                                                style={{ top: pos.top, left: pos.left }}
+                                            >
+                                                <Image src="/images/lixi.png" alt="Lì xì" fill className="object-contain drop-shadow-[0_5px_5px_rgba(0,0,0,0.5)]" />
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* CỘT PHẢI (Bảng Tỷ lệ & Ý nghĩa) */}
+                        <div className="w-full lg:w-5/12 flex flex-col gap-6">
+                            {/* --- BẢNG TỶ LỆ RƠI LỘC --- */}
+                            <div className="bg-red-950/60 border border-yellow-500/30 rounded-2xl p-5 shadow-inner">
+                                <h3 className="text-yellow-300 font-bold mb-4 flex items-center gap-2 border-b border-yellow-500/20 pb-2 font-serif">
+                                    <Gift size={20} className="text-yellow-400" /> Tỷ Lệ Rơi Lộc Hiện Tại
+                                </h3>
+
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    {/* Ngày Thường */}
+                                    <div className={`flex-1 rounded-xl p-4 transition-all duration-300 border-2 ${!isGiaoThua ? 'bg-green-950/40 border-green-500/60 shadow-[0_0_15px_rgba(34,197,94,0.3)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
+                                        <h4 className={`font-bold text-xs uppercase mb-3 ${!isGiaoThua ? 'text-green-300' : 'text-gray-400'}`}>Ngày Thường {!isGiaoThua && '(Đang áp dụng)'}</h4>
+                                        <ul className="text-xs space-y-2 text-red-100/90">
+                                            <li className="flex justify-between"><span>🌱 Nhỏ (68, 88)</span> <strong className="text-white">50%</strong></li>
+                                            <li className="flex justify-between"><span>🌿 Vừa (168, 288)</span> <strong className="text-white">30%</strong></li>
+                                            <li className="flex justify-between"><span>🌳 Lớn (888, 999)</span> <strong className="text-white">15%</strong></li>
+                                            <li className="flex justify-between"><span>✨ Siêu Lộc</span> <strong className="text-yellow-300">5%</strong></li>
+                                        </ul>
+                                    </div>
+
+                                    {/* Giao Thừa */}
+                                    <div className={`flex-1 rounded-xl p-4 transition-all duration-300 border-2 ${isGiaoThua ? 'bg-yellow-950/40 border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
+                                        <h4 className={`font-bold text-xs uppercase mb-3 flex items-center gap-2 ${isGiaoThua ? 'text-yellow-300' : 'text-gray-400'}`}>Giao Thừa 🎇 {isGiaoThua && '(Đang áp dụng)'}</h4>
+                                        <ul className="text-xs space-y-2 text-red-100/90">
+                                            <li className="flex justify-between"><span>🌱 Nhỏ (68, 88)</span> <strong className="text-white">40%</strong></li>
+                                            <li className="flex justify-between"><span>🌿 Vừa (168, 288)</span> <strong className="text-white">30%</strong></li>
+                                            <li className="flex justify-between"><span>🌳 Lớn (888, 999)</span> <strong className="text-white">20%</strong></li>
+                                            <li className="flex justify-between text-yellow-300"><span>✨ Siêu Lộc</span> <strong className="text-yellow-400 animate-pulse">10%</strong></li>
+                                        </ul>
+                                    </div>
                                 </div>
                             </div>
-                        ) : (
-                            <div className="flex flex-col items-center animate-in fade-in zoom-in duration-500 w-full">
-                                <p className="text-red-200 text-center mb-4 italic">
-                                    Nhấp vào một bao lì xì trên cây để rước tài lộc về nhà! <br />
-                                    <span className="text-xs text-yellow-500/80 not-italic">(Mỗi ngày chỉ được hái 1 lần)</span>
-                                </p>
 
-                                <div className="relative w-70 h-95 md:w-87.5 md:h-112.5 mb-6">
-                                    <Image src={treeImage} alt="Cây Hoa Tết" fill className={`object-contain transition-opacity duration-300 ${loading ? 'opacity-50 blur-sm' : 'opacity-100'}`} priority />
-                                    {loading && (
-                                        <div className="absolute inset-0 flex items-center justify-center z-20">
-                                            <div className="w-16 h-16 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-                                        </div>
-                                    )}
-                                    {!loading && !hasPickedToday && activeBuds.map((pos, index) => (
-                                        <button
-                                            key={index} onClick={handlePickBud}
-                                            className={`absolute w-10 h-14 md:w-14 md:h-20 transition hover:scale-125 focus:outline-none ${pos.delay ? 'animate-swing-delayed' : 'animate-swing'}`}
-                                            style={{ top: pos.top, left: pos.left }}
-                                        >
-                                            <Image src="/images/lixi.png" alt="Lì xì" fill className="object-contain drop-shadow-[0_5px_5px_rgba(0,0,0,0.5)]" />
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* CỘT PHẢI (Bảng Tỷ lệ & Ý nghĩa) */}
-                    <div className="w-full lg:w-5/12 flex flex-col gap-6">
-
-                        {/* --- BẢNG TỶ LỆ RƠI LỘC --- */}
-                        <div className="bg-red-950/60 border border-yellow-500/30 rounded-2xl p-5 shadow-inner">
-                            <h3 className="text-yellow-400 font-bold mb-4 flex items-center gap-2 border-b border-red-800/50 pb-2">
-                                <Gift size={20} /> Tỷ Lệ Rơi Lộc Hiện Tại
-                            </h3>
-
-                            <div className="flex flex-col sm:flex-row gap-4">
-                                {/* Ngày Thường */}
-                                <div className={`flex-1 rounded-xl p-4 transition-all duration-300 border-2 ${!isGiaoThua ? 'bg-green-900/20 border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.3)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
-                                    <h4 className={`font-bold text-sm uppercase mb-3 ${!isGiaoThua ? 'text-green-400' : 'text-gray-400'}`}>Ngày Thường {!isGiaoThua && '(Đang áp dụng)'}</h4>
-                                    <ul className="text-sm space-y-2 text-red-100">
-                                        <li className="flex justify-between"><span>🌱 Nhỏ (68, 88)</span> <strong className="text-white">50%</strong></li>
-                                        <li className="flex justify-between"><span>🌿 Vừa (168, 288)</span> <strong className="text-white">30%</strong></li>
-                                        <li className="flex justify-between"><span>🌳 Lớn (888, 999)</span> <strong className="text-white">15%</strong></li>
-                                        <li className="flex justify-between"><span>✨ Siêu Lộc</span> <strong className="text-yellow-400">5%</strong></li>
-                                    </ul>
-                                </div>
-
-                                {/* Giao Thừa */}
-                                <div className={`flex-1 rounded-xl p-4 transition-all duration-300 border-2 ${isGiaoThua ? 'bg-yellow-900/30 border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
-                                    <h4 className={`font-bold text-sm uppercase mb-3 flex items-center gap-2 ${isGiaoThua ? 'text-yellow-400' : 'text-gray-400'}`}>Giao Thừa 🎇 {isGiaoThua && '(Đang áp dụng)'}</h4>
-                                    <ul className="text-sm space-y-2 text-red-100">
-                                        <li className="flex justify-between"><span>🌱 Nhỏ (68, 88)</span> <strong className="text-white">40%</strong></li>
-                                        <li className="flex justify-between"><span>🌿 Vừa (168, 288)</span> <strong className="text-white">30%</strong></li>
-                                        <li className="flex justify-between"><span>🌳 Lớn (888, 999)</span> <strong className="text-white">20%</strong></li>
-                                        <li className="flex justify-between text-yellow-300"><span>✨ Siêu Lộc</span> <strong className="text-yellow-400 animate-pulse">10%</strong></li>
-                                    </ul>
+                            {/* --- BẢNG Ý NGHĨA CON SỐ --- */}
+                            <div className="bg-red-950/60 border border-yellow-500/30 rounded-2xl p-5 shadow-inner">
+                                <h3 className="text-yellow-300 font-bold mb-4 flex items-center gap-2 border-b border-yellow-500/20 pb-2 font-serif">
+                                    <Info size={20} className="text-yellow-400" /> Ý Nghĩa Con Số Lộc
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-xs sm:text-sm text-red-100/90">
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">68:</span> <span>Lộc Phát</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">88:</span> <span>Phát Phát</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">168:</span> <span>Mãi Lộc</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">288:</span> <span>Mãi Phát</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">888:</span> <span>Phát Phát Phát</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">999:</span> <span>Vĩnh Cửu trường tồn</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">1000:</span> <span>Khởi đầu rực rỡ</span></div>
+                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">{currentYear}:</span> <span>Năm mới thăng hoa</span></div>
                                 </div>
                             </div>
                         </div>
-
-                        {/* --- BẢNG Ý NGHĨA CON SỐ --- */}
-                        <div className="bg-red-950/60 border border-yellow-500/30 rounded-2xl p-5 shadow-inner">
-                            <h3 className="text-yellow-400 font-bold mb-4 flex items-center gap-2 border-b border-red-800/50 pb-2">
-                                <Info size={20} /> Ý Nghĩa Con Số Lộc
-                            </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-sm text-red-100">
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">68:</span> <span>Lộc Phát</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">88:</span> <span>Phát Phát</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">168:</span> <span>Mãi Lộc</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">288:</span> <span>Mãi Phát</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">888:</span> <span>Phát Phát Phát</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">999:</span> <span>Vĩnh Cửu trường tồn</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">1000:</span> <span>Khởi đầu rực rỡ</span></div>
-                                <div className="flex gap-2"><span className="w-10 font-bold text-yellow-400 text-right">{currentYear}:</span> <span>Năm mới thăng hoa</span></div>
-                            </div>
-                        </div>
-
                     </div>
                 </div>
             </div>
@@ -288,6 +303,6 @@ export default function LuckyTree() {
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     );
 }
