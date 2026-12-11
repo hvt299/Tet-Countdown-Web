@@ -3,9 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import axios from 'axios';
-import { ArrowLeft, ScrollText, Share2 } from 'lucide-react';
 import Link from 'next/link';
+import { ArrowLeft, ScrollText, Share2, Sparkles } from 'lucide-react';
+import api from '@/lib/api';
+import { getValidAuthToken } from '@/utils/auth';
 
 export default function CalligraphyHistoryPage() {
     const router = useRouter();
@@ -14,27 +15,14 @@ export default function CalligraphyHistoryPage() {
 
     useEffect(() => {
         const fetchHistory = async () => {
-            const getCookie = (name: string) => {
-                const value = `; ${document.cookie}`;
-                const parts = value.split(`; ${name}=`);
-                if (parts.length === 2) return parts.pop()?.split(';').shift();
-                return null;
-            };
-            const token = getCookie('access_token');
+            const token = getValidAuthToken();
+            if (!token) return router.push('/login');
 
-            if (!token) {
-                router.push('/login');
-                return;
-            }
-
-            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
             try {
-                const response = await axios.get(`${API_URL}/calligraphy/history`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setHistory(response.data);
+                const response = await api.get('/calligraphy/history');
+                setHistory(Array.isArray(response.data) ? response.data : []);
             } catch (error) {
-                console.error('Lỗi lấy lịch sử:', error);
+                console.error('Lỗi lấy lịch sử xin chữ:', error);
             } finally {
                 setLoading(false);
             }
@@ -53,9 +41,7 @@ export default function CalligraphyHistoryPage() {
                     title: 'Chữ Ông Đồ - Tết Countdown',
                     text: shareText,
                 });
-            } catch (error) {
-                console.log('Hủy chia sẻ');
-            }
+            } catch (error) {}
         } else {
             navigator.clipboard.writeText(shareText);
             alert('Đã copy lời chúc và Link Website vào khay nhớ tạm! Bạn có thể dán lên Facebook/Zalo.');
@@ -63,79 +49,96 @@ export default function CalligraphyHistoryPage() {
     };
 
     return (
-        <main className="relative min-h-screen flex flex-col font-sans overflow-x-hidden py-10 px-4 md:px-8">
+        <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
             <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
+                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/90 via-black/70 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
-                {/* HEADER */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-red-800/50">
-                    <button
-                        onClick={() => router.push('/xin-chu')}
-                        className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium focus:outline-none bg-red-950/50 px-4 py-2 rounded-full border border-red-800"
-                    >
-                        <ArrowLeft size={18} strokeWidth={2.5} />
-                        Trở về Xin Chữ
-                    </button>
-                    <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 font-serif flex items-center gap-2">
-                        <ScrollText className="text-yellow-500" size={28} />
+                {/* TOP BAR CHUẨN CÂN ĐỐI */}
+                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                    <div className="flex-1 basis-0 flex items-center justify-start">
+                        <Link
+                            href="/xin-chu"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md shrink-0"
+                        >
+                            <ArrowLeft size={16} strokeWidth={2.5} />
+                            <span>Trở Về Xin Chữ</span>
+                        </Link>
+                    </div>
+
+                    <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2 shrink-0 px-2 text-center">
+                        <Sparkles className="h-5 w-5 text-yellow-400" />
                         Lịch Sử Xin Chữ
                     </h1>
+
+                    <div className="flex-1 basis-0 flex items-center justify-end">
+                        <div className="invisible pointer-events-none select-none px-4 py-2 text-sm" aria-hidden="true">
+                            <span>Trở Về Xin Chữ</span>
+                        </div>
+                    </div>
                 </div>
 
                 {loading ? (
-                    <div className="text-center py-20 text-yellow-500 animate-pulse font-bold text-xl">
+                    <div className="text-center py-20 text-yellow-300 animate-pulse font-bold text-lg font-serif">
                         Đang mở sổ thư pháp...
                     </div>
                 ) : history.length === 0 ? (
-                    <div className="text-center py-20 bg-black/40 backdrop-blur-md rounded-2xl border border-yellow-500/30">
-                        <div className="text-6xl mb-4 opacity-50">📜</div>
-                        <p className="text-red-200 text-lg mb-6">Bạn chưa xin chữ nào từ Ông Đồ.</p>
-                        <button
-                            onClick={() => router.push('/xin-chu')}
-                            className="bg-linear-to-r from-yellow-600 to-yellow-500 text-red-900 px-6 py-3 rounded-xl font-bold hover:scale-105 transition-transform"
+                    <div className="text-center py-16 tet-glass rounded-3xl p-8 max-w-md mx-auto shadow-2xl">
+                        <div className="text-6xl mb-4 animate-bounce">📜</div>
+                        <h3 className="font-serif text-xl font-bold text-yellow-300 mb-2">Chưa Xin Chữ Nào</h3>
+                        <p className="text-red-200/90 text-sm mb-6">Bạn chưa xin chữ nào từ Ông Đồ AI. Hãy khai xuân xin chữ rước may mắn nhé!</p>
+                        <Link
+                            href="/xin-chu"
+                            className="tet-btn-gold px-6 py-2.5 rounded-full text-sm font-bold shadow-xl inline-block"
                         >
-                            Trở về Xin Chữ
-                        </button>
+                            Đến Xin Chữ Ngay
+                        </Link>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {history.map((item) => (
-                            <div key={item._id} className="bg-red-950/60 backdrop-blur-md border border-yellow-500/30 rounded-2xl p-6 shadow-xl hover:border-yellow-400 transition-colors flex flex-col">
-                                <div className="text-center mb-4 border-b border-red-800/50 pb-4">
-                                    <div className="w-24 h-24 mx-auto bg-linear-to-br from-yellow-400 to-yellow-600 text-red-900 rounded-full flex items-center justify-center text-5xl font-serif font-bold border-4 border-yellow-200/50 shadow-inner mb-3">
-                                        {item.givenWord}
+                            <div key={item._id} className="tet-glass-gold rounded-3xl p-6 shadow-xl hover:border-yellow-300 transition-all flex flex-col justify-between">
+                                <div>
+                                    <div className="text-center mb-4 border-b border-yellow-500/20 pb-4">
+                                        <div className="w-20 h-20 mx-auto bg-linear-to-br from-red-600 via-amber-600 to-yellow-600 text-yellow-200 rounded-2xl flex items-center justify-center text-4xl font-serif font-bold border-2 border-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.3)] mb-3">
+                                            {item.givenWord}
+                                        </div>
+                                        <h3 className="text-yellow-300 font-bold uppercase tracking-widest text-base">{item.vietnameseMeaning}</h3>
+                                        <p className="text-[11px] text-yellow-100/60 mt-1">{new Date(item.createdAt).toLocaleDateString('vi-VN')}</p>
                                     </div>
-                                    <h3 className="text-yellow-400 font-bold uppercase tracking-widest">{item.vietnameseMeaning}</h3>
-                                    <p className="text-xs text-red-300 mt-1">{new Date(item.createdAt).toLocaleDateString('vi-VN')}</p>
-                                </div>
 
-                                <div className="grow">
-                                    <p className="text-white/80 text-sm mb-3 italic">
-                                        <span className="text-yellow-500 font-semibold not-italic">Cầu nguyện:</span> {item.userWish}
-                                    </p>
-                                    <div className="bg-black/30 p-3 rounded-lg border border-red-900/50">
-                                        <p className="text-red-100 text-sm font-serif whitespace-pre-line leading-relaxed italic text-center">
-                                            {item.poem}
+                                    <div className="mb-4">
+                                        <p className="text-white/80 text-xs mb-2 italic">
+                                            <span className="text-yellow-400 font-semibold not-italic">Cầu nguyện:</span> {item.userWish}
                                         </p>
+                                        <div className="bg-black/30 p-3.5 rounded-2xl border border-yellow-500/20">
+                                            <p className="text-red-100 text-xs sm:text-sm font-serif whitespace-pre-line leading-relaxed italic text-center">
+                                                {item.poem}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <Link
-                                    href={`/chu-ong-do/${item._id}`}
-                                    className="mt-5 w-full py-2.5 bg-red-900/40 hover:bg-red-800/60 text-yellow-500 border border-yellow-500/30 rounded-xl font-bold flex items-center justify-center gap-2 transition-all"
-                                >
-                                    <ScrollText size={18} /> Thưởng lãm thư pháp
-                                </Link>
+                                <div className="flex gap-2.5 pt-3 border-t border-yellow-500/20">
+                                    <Link
+                                        href={`/chu-ong-do/${item._id}`}
+                                        className="flex-1 py-2 rounded-xl bg-black/40 border border-yellow-400/30 text-yellow-300 text-xs font-semibold hover:bg-black/60 transition flex items-center justify-center gap-1.5"
+                                    >
+                                        <ScrollText size={14} />
+                                        <span>Xem Thư Pháp</span>
+                                    </Link>
 
-                                <button
-                                    onClick={() => handleShare(item)}
-                                    className="mt-5 w-full py-2.5 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/50 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
-                                >
-                                    <Share2 size={18} /> Khoáng đạt sẻ chia
-                                </button>
+                                    <button
+                                        onClick={() => handleShare(item)}
+                                        className="py-2 px-3.5 rounded-xl tet-btn-gold text-xs font-bold shadow flex items-center gap-1"
+                                        title="Chia sẻ chữ"
+                                    >
+                                        <Share2 size={13} />
+                                        <span>Khoe</span>
+                                    </button>
+                                </div>
                             </div>
                         ))}
                     </div>

@@ -3,10 +3,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import axios from 'axios';
+import Link from 'next/link';
 import { io, Socket } from 'socket.io-client';
-import { ArrowLeft, History, Info } from 'lucide-react';
-import { parseJwt, formatCoins } from '@/utils/tetHelper';
+import { ArrowLeft, History, Info, Sparkles, X } from 'lucide-react';
+import { checkTetState, parseJwt, formatCoins } from '@/utils/tetHelper';
+import { getValidAuthToken } from '@/utils/auth';
+import api from '@/lib/api';
 import Board from '@/components/bau-cua/Board';
 import BetControls from '@/components/bau-cua/BetControls';
 import DiceShaker from '@/components/bau-cua/DiceShaker';
@@ -35,7 +37,7 @@ export default function BauCuaPage() {
     const [showRules, setShowRules] = useState(false);
 
     useEffect(() => {
-        const token = document.cookie.split('; ').find(row => row.startsWith('access_token='))?.split('=')[1];
+        const token = getValidAuthToken();
         if (!token) {
             router.push('/login');
             return;
@@ -43,7 +45,7 @@ export default function BauCuaPage() {
 
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
-        const decoded = parseJwt(token);
+        const decoded = parseJwt(token) as any;
         if (decoded) {
             setUser(decoded);
         }
@@ -56,70 +58,71 @@ export default function BauCuaPage() {
         }
 
         socket.on('bauCua:syncData', (data: any) => {
-            setMyBets(data.myBets);
-            const betSum = Object.values(data.myBets).reduce((a: any, b: any) => a + b, 0) as number;
-
-            axios.get(`${API_URL}/users/profile`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }).then(res => {
-                const dbCoins = res.data.coins || 0;
-                if (data.gameState === 'BETTING' || data.gameState === 'SHAKING') {
-                    setMyCoins(dbCoins - betSum);
-                } else {
-                    setMyCoins(dbCoins);
-                }
-            }).catch(err => console.error('Lỗi đồng bộ xu:', err));
-        });
-
-        const fetchMyCoins = () => {
-            if (decoded) {
-                axios.get(`${API_URL}/users/profile`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                }).then(res => setMyCoins(res.data.coins || 0))
-                    .catch(err => console.error('Lỗi lấy thông tin xu:', err));
-            }
-        };
-
-        let lastSessionId = '';
-
-        socket.on('bauCua:timeUpdate', (data: any) => {
-            setGameState(data.state);
-            setTimeLeft(data.time);
+            if (data.state) setGameState(data.state);
+            else if (data.gameState) setGameState(data.gameState);
+            if (typeof data.time === 'number') setTimeLeft(data.time);
+            setSessionId(data.sessionId || '');
+            if (data.result) setResult(data.result);
+            if (data.totalBets) setTotalBets(data.totalBets);
             setPlayerCount(data.playerCount || 0);
 
-            if (lastSessionId && data.sessionId && data.sessionId !== lastSessionId) {
+            if (data.myBets) {
+                setMyBets(data.myBets);
+            } else if (decoded && data.usersBets && data.usersBets[decoded.sub]) {
+                setMyBets(data.usersBets[decoded.sub]);
+            } else {
                 setMyBets({ bau: 0, cua: 0, tom: 0, ca: 0, ga: 0, nai: 0 });
+            }
+
+            fetchMyCoins();
+        });
+
+        socket.on('bauCua:timeUpdate', (data: any) => {
+            if (data.state) setGameState(data.state);
+            if (typeof data.time === 'number') setTimeLeft(data.time);
+            if (data.sessionId) setSessionId(data.sessionId);
+            if (data.playerCount !== undefined) setPlayerCount(data.playerCount || 0);
+        });
+
+        socket.on('bauCua:stateChange', (data: any) => {
+            if (data.state) setGameState(data.state);
+            if (typeof data.time === 'number') setTimeLeft(data.time);
+            if (data.sessionId) setSessionId(data.sessionId);
+
+            if (data.state === 'BETTING') {
+                setMyBets({ bau: 0, cua: 0, tom: 0, ca: 0, ga: 0, nai: 0 });
+                setTotalBets({ bau: 0, cua: 0, tom: 0, ca: 0, ga: 0, nai: 0 });
+                setResult([]);
                 setResultModal(null);
                 fetchMyCoins();
             }
 
-            lastSessionId = data.sessionId || '';
-
-            if (data.state === 'RESULT' && data.time === 10) {
-                setTimeout(() => {
-                    fetchMyCoins();
-                }, 1000);
+            if (data.state === 'RESULT') {
+                setResult(data.result);
+                fetchMyCoins();
             }
+        });
 
-            setSessionId(data.sessionId || '');
-            if (data.totalBets) setTotalBets(data.totalBets);
-            if (data.result) setResult(data.result);
+        socket.on('bauCua:betUpdate', (data: any) => {
+            setTotalBets(data.totalBets);
+            if (decoded && data.usersBets && data.usersBets[decoded.sub]) {
+                setMyBets(data.usersBets[decoded.sub]);
+            }
         });
 
         socket.on('bauCua:betSuccess', (data: any) => {
-            setMyBets(prev => ({ ...prev, [data.animal]: prev[data.animal as keyof AnimalBets] + data.amount }));
+            setMyBets(data.userBets);
             setMyCoins(prev => prev - data.amount);
-        });
-
-        socket.on('bauCua:betError', (data: any) => {
-            alert(data.message);
         });
 
         socket.on('bauCua:clearSuccess', (data: any) => {
             setMyBets({ bau: 0, cua: 0, tom: 0, ca: 0, ga: 0, nai: 0 });
-            setMyCoins(prev => prev + data.refund);
+            setMyCoins(prev => prev + data.refundAmount);
+        });
 
-            console.log(data.message);
+        socket.on('bauCua:error', (data: any) => {
+            alert(data.message);
+            fetchMyCoins();
         });
 
         return () => {
@@ -127,30 +130,48 @@ export default function BauCuaPage() {
         };
     }, [router]);
 
+    const fetchMyCoins = async () => {
+        try {
+            const res = await api.get('/users/profile');
+            setMyCoins(res.data.coins || 0);
+        } catch (err) {
+            console.error('Lỗi lấy xu:', err);
+        }
+    };
+
     useEffect(() => {
         if (gameState === 'RESULT' && result.length === 3) {
-            const hasPlayed = Object.values(myBets).some(v => v > 0);
-            if (hasPlayed) {
-                let profit = 0;
-                const resultCount: Record<string, number> = { bau: 0, cua: 0, tom: 0, ca: 0, ga: 0, nai: 0 };
-                result.forEach(a => resultCount[a]++);
+            const hasPlayed = Object.values(myBets).some(val => val > 0);
+            if (!hasPlayed) return;
 
-                for (const animal of Object.keys(myBets)) {
-                    const betAmount = myBets[animal as keyof AnimalBets];
-                    if (betAmount > 0) {
-                        if (resultCount[animal] > 0) {
-                            profit += betAmount * resultCount[animal];
-                        } else {
-                            profit -= betAmount;
-                        }
+            let totalBetAmount = 0;
+            let totalWinAmount = 0;
+
+            const counts: Record<string, number> = {};
+            result.forEach(animal => {
+                counts[animal] = (counts[animal] || 0) + 1;
+            });
+
+            for (const [animal, bet] of Object.entries(myBets)) {
+                if (bet > 0) {
+                    totalBetAmount += bet;
+                    const matchCount = counts[animal] || 0;
+                    if (matchCount > 0) {
+                        totalWinAmount += bet + (bet * matchCount);
                     }
                 }
+            }
+
+            const profit = totalWinAmount - totalBetAmount;
+            if (totalBetAmount > 0) {
                 setResultModal({ profit });
             }
         }
-    }, [gameState, result]);
+    }, [gameState, result, myBets]);
 
     const handlePlaceBet = (animal: string) => {
+        const { isTet } = checkTetState();
+        if (!isTet) return alert('Sòng Bầu Cua sẽ chính thức mở cược vào đêm Giao Thừa (Mùng 1 đến hết Mùng 10 Âm lịch). Mời bạn xem luật và lịch sử nhé!');
         if (gameState !== 'BETTING') return alert('Đã hết thời gian đặt cược!');
         if (myCoins < selectedChip) return alert('Bạn không đủ xu để đặt cược!');
         if (!user || !socketRef.current) return;
@@ -164,12 +185,10 @@ export default function BauCuaPage() {
 
     const handleClearBets = () => {
         if (gameState !== 'BETTING') return alert('Chỉ có thể hủy cược khi đang trong thời gian đặt cược!');
-
         if (!user || !socketRef.current) return;
 
-        const hasBets = Object.values(myBets).some(amount => amount > 0);
-
-        if (!hasBets) {
+        const hasAnyBet = Object.values(myBets).some(amount => amount > 0);
+        if (!hasAnyBet) {
             return alert('Bạn chưa đặt cược ván này, không có gì để hủy!');
         }
 
@@ -181,86 +200,98 @@ export default function BauCuaPage() {
     const hasBets = Object.values(myBets).some(amount => amount > 0);
 
     return (
-        <main className="relative min-h-screen flex flex-col font-sans overflow-x-hidden">
+        <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
             {/* BACKGROUND */}
             <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
+                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/80 via-black/50 to-red-900/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
-            {/* HEADER SÒNG BẠC */}
-            <div className="fixed top-0 left-0 w-full py-3 px-4 md:px-6 z-50 flex justify-between items-center bg-red-950/30 backdrop-blur-md border-b border-yellow-500/20 shadow-sm transition-all">
-
-                {/* 1. BÊN TRÁI (Dùng flex-1 và justify-start để đẩy lệch về mép trái) */}
-                <div className="flex-1 flex justify-start items-center gap-2 md:gap-3">
-                    <button onClick={() => router.push('/tro-choi')} className="shrink-0 text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800">
-                        <ArrowLeft size={16} strokeWidth={2.5} /> <span className="hidden sm:inline">Thoát</span>
-                    </button>
-
-                    <button onClick={() => setShowRules(true)} className="shrink-0 text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-2.5 md:px-3 py-1.5 rounded-full border border-red-800">
-                        <Info size={16} strokeWidth={2.5} /> <span className="hidden sm:inline">Luật</span>
-                    </button>
-                </div>
-
-                {/* 2. Ở GIỮA (Dùng flex-1 để chiếm 1/3 không gian, ép tiêu đề luôn căn giữa) */}
-                <div className="flex-1 flex flex-col items-center justify-center px-1 overflow-hidden text-center shrink-0">
-                    <h1 className="text-sm md:text-xl font-bold text-yellow-400 font-serif tracking-widest uppercase shadow-black drop-shadow-md truncate">
-                        Bầu Cua Tôm Cá
-                    </h1>
-                    <p className="text-[10px] md:text-xs text-red-300 truncate">Phiên: <span className="font-mono text-yellow-500">#{sessionId.slice(-6) || '---'}</span></p>
-                    <p className="text-[10px] md:text-xs text-green-400 mt-0.5 font-medium animate-pulse">👥 {playerCount} người đang chơi</p>
-                </div>
-
-                {/* 3. BÊN PHẢI (Dùng flex-1 và justify-end để đẩy lệch về mép phải) */}
-                <div className="flex-1 flex justify-end items-center gap-2 md:gap-3">
-                    <button onClick={() => router.push('/tro-choi/bau-cua/history')} className="shrink-0 text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-3 py-1.5 rounded-full border border-red-800">
-                        <History size={16} strokeWidth={2.5} /> <span className="hidden sm:inline">Lịch Sử</span>
-                    </button>
-
-                    {/* Khối Tiền (Đã design lại y hệt trang chủ) */}
-                    <div
-                        className="flex items-center gap-1 bg-yellow-900/40 px-2 md:px-3 py-1 rounded-full border border-yellow-500/40 shrink-0 shadow-lg"
-                        title={`${myCoins.toLocaleString('vi-VN')} Xu`}
-                    >
-                        <span className="text-yellow-400 font-bold text-sm md:text-base truncate max-w-12.5 md:max-w-none text-center">
-                            {formatCoins(myCoins)}
-                        </span>
-                        <span className="text-xs md:text-sm shrink-0">🪙</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* KHU VỰC SÂN CHƠI CHÍNH VÀ MÀN HÌNH KHÓA */}
-            {gameState === 'CLOSED' ? (
-                // --- MÀN HÌNH KHI CHƯA TỚI TẾT HOẶC HẾT TẾT ---
-                <div className="relative z-20 flex-1 flex items-center justify-center p-4">
-                    <div className="bg-red-950/80 border border-yellow-500/50 rounded-2xl p-8 text-center shadow-2xl max-w-md w-full backdrop-blur-md animate-in zoom-in fade-in duration-500">
-                        <div className="text-6xl mb-4 opacity-80">🔒</div>
-                        <h2 className="text-2xl md:text-3xl font-bold text-yellow-400 font-serif mb-4">Sòng Đã Đóng</h2>
-                        <p className="text-red-200 text-sm md:text-base leading-relaxed mb-6">
-                            Hội Bầu Cua Tôm Cá chỉ diễn ra vào đúng <strong className="text-yellow-500">3 ngày Tết (Mùng 1, 2, 3)</strong>. <br />
-                            Quý khách vui lòng quay lại sau nhé!
-                        </p>
-                        <button
-                            onClick={() => router.push('/tro-choi')}
-                            className="bg-linear-to-r from-yellow-600 to-yellow-500 text-red-900 font-bold px-8 py-2.5 rounded-full shadow-[0_0_15px_rgba(234,179,8,0.4)] hover:scale-105 transition-transform"
+            <div className="relative z-20 w-full max-w-5xl mx-auto">
+                {/* TOP BAR CHUẨN CÂN ĐỐI VỚI PHẦN TỬ GIẢ LẬP ĐỐI TRỌNG */}
+                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                    {/* BÊN TRÁI: Nút quay lại + phần tử giả lập vô hình để cân bằng với 3 phần tử bên phải */}
+                    <div className="flex-1 basis-0 flex items-center justify-start gap-2">
+                        <Link
+                            href="/tro-choi"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md shrink-0"
                         >
-                            Quay lại Sảnh Trò Chơi
+                            <ArrowLeft size={16} strokeWidth={2.5} />
+                            <span>Sảnh Trò Chơi</span>
+                        </Link>
+                        {/* Phần tử giả lập vô hình (invisible) để đẩy tiêu đề vào đúng tâm giữa màn hình */}
+                        <div className="invisible pointer-events-none select-none hidden md:flex items-center gap-2" aria-hidden="true">
+                            <div className="px-3 py-1.5 text-xs">000 🪙</div>
+                            <div className="px-3.5 py-1.5 text-xs">Lịch Sử</div>
+                            <div className="p-2"><Info size={16} /></div>
+                        </div>
+                    </div>
+
+                    {/* Ở GIỮA: Tiêu đề luôn nằm chính diện trung tâm */}
+                    <div className="flex flex-col items-center text-center shrink-0 px-2">
+                        <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2">
+                            <Sparkles className="h-5 w-5 text-yellow-400" />
+                            Bầu Cua Tôm Cá
+                        </h1>
+                        <div className="flex items-center gap-2 text-[10px] sm:text-xs text-yellow-200/70 mt-0.5">
+                            <span>Phiên: <strong className="font-mono text-yellow-300">#{(sessionId && sessionId.length >= 6) ? sessionId.slice(-6) : (sessionId || '---')}</strong></span>
+                            <span>•</span>
+                            <span className="text-green-300 animate-pulse font-medium">👥 {playerCount} đang chơi</span>
+                        </div>
+                    </div>
+
+                    {/* BÊN PHẢI: 3 thành phần (Xu, Lịch Sử, Luật) */}
+                    <div className="flex-1 basis-0 flex items-center justify-end gap-2">
+                        {/* Xu */}
+                        <div className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-full border border-yellow-400/30 shadow backdrop-blur-md" title={`${myCoins.toLocaleString('vi-VN')} Xu`}>
+                            <span className="text-yellow-300 font-bold text-xs sm:text-sm font-mono">{formatCoins(myCoins)}</span>
+                            <span className="text-xs">🪙</span>
+                        </div>
+
+                        {/* Lịch sử */}
+                        <Link
+                            href="/tro-choi/bau-cua/history"
+                            className="tet-btn-gold px-3.5 py-1.5 rounded-full text-xs font-bold shadow flex items-center gap-1"
+                        >
+                            <History size={14} />
+                            <span className="hidden sm:inline">Lịch Sử</span>
+                        </Link>
+
+                        {/* Luật */}
+                        <button
+                            onClick={() => setShowRules(true)}
+                            className="p-2 rounded-full border border-yellow-400/30 bg-black/30 text-yellow-300 hover:text-yellow-100 transition backdrop-blur-md"
+                            title="Xem luật chơi"
+                        >
+                            <Info size={16} />
                         </button>
                     </div>
                 </div>
-            ) : (
-                // --- SÂN CHƠI CHÍNH KHI ĐANG MỞ SÒNG ---
-                <div className="relative z-20 flex-1 flex flex-col p-2 md:p-6 w-full max-w-6xl mx-auto h-full justify-center">
 
-                    <div className="flex flex-col lg:flex-row items-center justify-center w-full gap-6 md:gap-8 lg:mt-6">
-                        {/* 1. KHU VỰC NHÀ CÁI */}
-                        <div className="w-full lg:w-1/3 flex justify-center items-center shrink-0">
+                {/* SÂN CHƠI CHÍNH CÂN ĐỐI Ở GIỮA */}
+                {gameState === 'CLOSED' ? (
+                    <div className="text-center py-16 tet-glass rounded-3xl p-8 max-w-md mx-auto shadow-2xl">
+                        <div className="text-6xl mb-4 opacity-70 animate-pulse">🔒</div>
+                        <h2 className="text-2xl font-bold text-yellow-300 font-serif mb-3">Sòng Chưa Mở Cược</h2>
+                        <p className="text-red-200/90 text-sm leading-relaxed mb-6">
+                            Hội Bầu Cua Tôm Cá sẽ chính thức mở cửa từ đêm Giao Thừa đến hết Mùng 10 Âm lịch. Quý khách vui lòng xem luật và lịch sử nhé!
+                        </p>
+                        <Link
+                            href="/tro-choi"
+                            className="tet-btn-gold px-6 py-2.5 rounded-full text-sm font-bold shadow-xl inline-block"
+                        >
+                            Quay Lại Sảnh Trò Chơi
+                        </Link>
+                    </div>
+                ) : (
+                    <div className="tet-glass rounded-3xl p-4 sm:p-8 max-w-4xl mx-auto shadow-2xl flex flex-col items-center">
+                        {/* 1. KHU VỰC NHÀ CÁI XÓC ĐĨA (CANH GIỮA TRÊN CÙNG) */}
+                        <div className="w-full flex justify-center mb-6">
                             <DiceShaker gameState={gameState} timeLeft={timeLeft} result={result} />
                         </div>
 
-                        {/* 2. BÀN CƯỢC */}
-                        <div className="w-full lg:w-2/3 flex items-center justify-center">
+                        {/* 2. BÀN CƯỢC 6 LINH VẬT (CANH GIỮA CÂN ĐỐI) */}
+                        <div className="w-full flex justify-center">
                             <Board
                                 gameState={gameState}
                                 totalBets={totalBets}
@@ -269,69 +300,75 @@ export default function BauCuaPage() {
                                 result={result}
                             />
                         </div>
-                    </div>
 
-                    {/* 3. KHAY PHỈNH */}
-                    <div className="w-full flex justify-center mt-8 mb-4">
-                        <BetControls
-                            selectedChip={selectedChip}
-                            onSelectChip={setSelectedChip}
-                            onClearBets={handleClearBets}
-                            hasBets={hasBets}
-                            disabled={gameState !== 'BETTING'}
-                        />
+                        {/* 3. KHAY PHỈNH VÀ NÚT HỦY CƯỢC (CANH GIỮA DƯỚI CÙNG) */}
+                        <div className="w-full flex justify-center mt-6">
+                            <BetControls
+                                selectedChip={selectedChip}
+                                onSelectChip={setSelectedChip}
+                                onClearBets={handleClearBets}
+                                hasBets={hasBets}
+                                disabled={gameState !== 'BETTING'}
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
+            </div>
 
             {/* POPUP LUẬT CHƠI BẦU CUA */}
             {showRules && (
-                <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-                    <div className="bg-red-950 border border-yellow-500/50 rounded-2xl p-6 md:p-8 max-w-md w-full animate-in zoom-in duration-300 shadow-2xl">
-                        <h2 className="text-2xl font-bold text-yellow-400 font-serif mb-4 flex items-center gap-2 border-b border-red-800/50 pb-2">
-                            <Info /> Luật Chơi Bầu Cua
+                <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-md px-4" onClick={() => setShowRules(false)}>
+                    <div className="tet-glass-gold border-2 border-yellow-400 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+                        <button
+                            onClick={() => setShowRules(false)}
+                            className="absolute top-4 right-4 text-red-200 hover:text-yellow-300 p-1 rounded-full transition-colors"
+                        >
+                            <X size={20} />
+                        </button>
+                        <h2 className="text-xl font-bold text-yellow-300 font-serif mb-4 flex items-center gap-2 border-b border-yellow-500/20 pb-3">
+                            <Info size={20} /> Luật Chơi Bầu Cua
                         </h2>
-                        <ul className="text-red-100 text-sm md:text-base space-y-3 mb-6 list-disc pl-5">
-                            <li>Bạn có <strong className="text-yellow-400">60 giây</strong> để chọn phỉnh xu và đặt cược vào các linh vật.</li>
-                            <li>Được phép <strong className="text-yellow-400">Hủy cược</strong> nhận lại tiền nếu đổi ý, nhưng chỉ áp dụng khi đồng hồ đang đếm ngược.</li>
-                            <li>Hết giờ cược, hệ thống sẽ mất <strong className="text-yellow-400">10 giây để xóc đĩa</strong> và <strong className="text-yellow-400">10 giây để hiển thị kết quả</strong> trả thưởng.</li>
+                        <ul className="text-red-100/90 text-xs sm:text-sm space-y-2.5 mb-6 list-disc pl-5 leading-relaxed">
+                            <li>Bạn có <strong className="text-yellow-300">60 giây</strong> để chọn phỉnh xu và đặt cược vào các linh vật.</li>
+                            <li>Được phép <strong className="text-yellow-300">Hủy cược</strong> nhận lại tiền nếu đổi ý khi đồng hồ đang đếm ngược.</li>
+                            <li>Hết giờ cược, hệ thống sẽ xóc đĩa và hiển thị kết quả trả thưởng.</li>
                             <li>
                                 Tỷ lệ trả thưởng:
-                                <br />- Trúng 1 con: Hoàn vốn cược + Nhận thêm tiền lời <strong className="text-green-400">x1</strong>.
-                                <br />- Trúng 2 con: Hoàn vốn cược + Nhận thêm tiền lời <strong className="text-green-400">x2</strong>.
-                                <br />- Trúng 3 con: Hoàn vốn cược + Nhận thêm tiền lời <strong className="text-green-400">x3</strong>.
+                                <br />• Trúng 1 con: Hoàn vốn + Lãi <strong className="text-green-300">x1</strong>.
+                                <br />• Trúng 2 con: Hoàn vốn + Lãi <strong className="text-green-300">x2</strong>.
+                                <br />• Trúng 3 con: Hoàn vốn + Lãi <strong className="text-green-300">x3</strong>.
                             </li>
                         </ul>
-                        <button onClick={() => setShowRules(false)} className="w-full bg-yellow-600 hover:bg-yellow-500 text-red-950 font-bold py-2.5 rounded-xl transition-colors">
+                        <button onClick={() => setShowRules(false)} className="w-full tet-btn-gold py-2.5 rounded-full font-bold text-sm shadow-lg">
                             Đã Hiểu
                         </button>
                     </div>
                 </div>
             )}
 
-            {/* POPUP THÔNG BÁO THẮNG/THUA */}
+            {/* POPUP THÔNG BÁO KẾT QUẢ THẮNG/THUA */}
             {resultModal && (
-                <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4">
-                    <div className="bg-linear-to-b from-red-900 to-red-950 border-4 border-yellow-500 rounded-3xl p-6 md:p-10 text-center shadow-[0_0_50px_rgba(250,204,21,0.5)] max-w-lg w-full animate-in zoom-in duration-300">
-                        <div className="text-6xl mb-4">
+                <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 backdrop-blur-md px-4">
+                    <div className="tet-glass-gold border-2 border-yellow-400 rounded-3xl p-6 sm:p-8 text-center shadow-[0_0_50px_rgba(250,204,21,0.4)] max-w-sm w-full animate-in zoom-in duration-300">
+                        <div className="text-5xl mb-3">
                             {resultModal.profit > 0 ? '🎉' : resultModal.profit === 0 ? '🤝' : '💸'}
                         </div>
-                        <h2 className={`text-2xl md:text-4xl font-black mb-2 uppercase drop-shadow-md ${resultModal.profit > 0 ? 'text-yellow-400' : resultModal.profit === 0 ? 'text-gray-300' : 'text-red-400'}`}>
-                            {resultModal.profit > 0 ? 'CHÚC MỪNG!' : resultModal.profit === 0 ? 'HÒA VỐN!' : 'TRẮNG TAY!'}
+                        <h2 className={`text-2xl font-black mb-1 uppercase font-serif ${resultModal.profit > 0 ? 'text-yellow-300' : resultModal.profit === 0 ? 'text-gray-300' : 'text-red-300'}`}>
+                            {resultModal.profit > 0 ? 'Chúc Mừng!' : resultModal.profit === 0 ? 'Hòa Vốn!' : 'Trắng Tay!'}
                         </h2>
 
-                        <div className="bg-black/50 border-2 border-yellow-600/50 rounded-xl py-4 mt-6 mb-8 shadow-inner">
-                            <p className="text-gray-300 text-sm uppercase font-bold mb-1">
+                        <div className="bg-black/40 border border-yellow-500/30 rounded-2xl py-4 my-5 shadow-inner">
+                            <p className="text-yellow-100/70 text-xs uppercase font-bold mb-1">
                                 {resultModal.profit >= 0 ? 'Bạn Nhận Được' : 'Bạn Đã Thua'}
                             </p>
-                            <p className={`text-4xl md:text-5xl font-black ${resultModal.profit >= 0 ? 'text-green-400' : 'text-red-500'}`}>
-                                {resultModal.profit > 0 ? '+' : ''}{formatCoins(resultModal.profit)} <span className="text-3xl filter-none">🪙</span>
+                            <p className={`text-3xl font-black ${resultModal.profit >= 0 ? 'text-green-300' : 'text-red-400'}`}>
+                                {resultModal.profit > 0 ? '+' : ''}{formatCoins(resultModal.profit)} 🪙
                             </p>
                         </div>
 
                         <button
                             onClick={() => setResultModal(null)}
-                            className="bg-linear-to-r from-yellow-500 to-yellow-600 text-red-950 font-black text-lg px-10 py-3 rounded-full hover:scale-105 active:scale-95 transition-all shadow-lg"
+                            className="w-full tet-btn-gold py-3 rounded-full font-bold text-sm shadow-lg"
                         >
                             Chơi Ván Mới
                         </button>
