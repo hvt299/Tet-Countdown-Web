@@ -1,4 +1,4 @@
-import { Solar, Lunar } from 'lunar-javascript';
+import { Solar, Lunar } from "lunar-javascript";
 
 export type TetState = {
     isTet: boolean;
@@ -7,97 +7,213 @@ export type TetState = {
     lunarYearName: string;
 };
 
-const getCanChi = (year: number): string => {
-    const CAN = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
-    const CHI = ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'];
+const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
-    const can = CAN[year % 10];
-    const chi = CHI[year % 12];
+/**
+ * Lấy ngày hiện tại theo múi giờ Việt Nam.
+ * Không chuyển Date thành chuỗi rồi parse lại, tránh lệch múi giờ.
+ */
+const getVietnamDateParts = (date: Date = new Date()) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: TIME_ZONE,
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+    }).formatToParts(date);
 
-    return `${can} ${chi}`;
+    const values: Record<string, number> = {};
+
+    for (const part of parts) {
+        if (part.type !== "literal") {
+            values[part.type] = Number(part.value);
+        }
+    }
+
+    return {
+        year: values.year,
+        month: values.month,
+        day: values.day,
+    };
 };
 
-export const checkTetState = (): TetState => {
-    const vnTimeStr = new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" });
-    const now = new Date(vnTimeStr);
+/**
+ * Tạo timestamp cho thời điểm địa phương tại Việt Nam.
+ * Việt Nam sử dụng UTC+7, không áp dụng DST.
+ * month sử dụng quy ước 1-12.
+ */
+const vietnamTimestamp = (
+    year: number,
+    month: number,
+    day: number,
+    hour = 0,
+    minute = 0,
+    second = 0
+): number => {
+    return Date.UTC(year, month - 1, day, hour - 7, minute, second);
+};
 
-    const solar = Solar.fromYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+const getCanChi = (year: number): string => {
+    const CAN = [
+        "Canh", "Tân", "Nhâm", "Quý", "Giáp",
+        "Ất", "Bính", "Đinh", "Mậu", "Kỷ",
+    ];
+
+    const CHI = [
+        "Thân", "Dậu", "Tuất", "Hợi", "Tý", "Sửu",
+        "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi",
+    ];
+
+    return `${CAN[year % 10]} ${CHI[year % 12]}`;
+};
+
+export const checkTetState = (previewOverride?: 'countdown' | 'tet' | null): TetState => {
+    let preview = previewOverride;
+    if (preview === undefined && typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const p = params.get('preview');
+        if (p === 'tet') {
+            preview = 'tet';
+        } else if (p === 'countdown') {
+            preview = 'countdown';
+        }
+    }
+
+    const { year, month, day } = getVietnamDateParts();
+
+    // Chuyển ngày hiện tại theo lịch dương sang lịch âm Việt Nam.
+    const solar = Solar.fromYmd(year, month, day);
     const lunar = solar.getLunar();
 
     const lunarMonth = lunar.getMonth();
     const lunarDay = lunar.getDay();
     const lunarYear = lunar.getYear();
 
-    const currentTetLunar = Lunar.fromYmd(lunarYear, 1, 1);
-    const currentTetSolar = currentTetLunar.getSolar();
-    const currentTetTimestamp = new Date(
-        currentTetSolar.getYear(),
-        currentTetSolar.getMonth() - 1,
-        currentTetSolar.getDay(),
-        0, 0, 0
-    ).getTime();
+    const isActualTet =
+        lunarMonth === 1 &&
+        lunarDay >= 1 &&
+        lunarDay <= 10;
 
-    if (lunarMonth === 1 && lunarDay >= 1 && lunarDay <= 10) {
-        return {
-            isTet: true,
-            targetDate: currentTetTimestamp,
-            currentLunarYear: lunarYear,
-            lunarYearName: getCanChi(lunarYear)
-        };
+    let isTet = isActualTet;
+    if (preview === 'tet') {
+        isTet = true;
+    } else if (preview === 'countdown') {
+        isTet = false;
     }
 
-    let targetLunarYear = lunarYear;
-    if (lunarMonth > 1 || (lunarMonth === 1 && lunarDay > 10)) {
+    // Nếu đang trong Mùng 1–10 thì giữ năm âm lịch hiện tại.
+    // Các thời điểm còn lại hướng đến Tết âm lịch kế tiếp.
+    let targetLunarYear = isTet
+        ? lunarYear
+        : lunarMonth > 1 || (lunarMonth === 1 && lunarDay > 10)
+            ? lunarYear + 1
+            : lunarYear;
+
+    // Trong trường hợp preview countdown nhưng ngày thực tế đang là Tết,
+    // hướng tới Tết năm sau để đồng hồ đếm ngược luôn hiển thị giá trị dương
+    if (preview === 'countdown' && isActualTet) {
         targetLunarYear = lunarYear + 1;
     }
 
-    const nextTetLunar = Lunar.fromYmd(targetLunarYear, 1, 1);
-    const nextTetSolar = nextTetLunar.getSolar();
+    const tetSolar = Lunar.fromYmd(
+        targetLunarYear,
+        1,
+        1
+    ).getSolar();
 
-    const targetDate = new Date(
-        nextTetSolar.getYear(),
-        nextTetSolar.getMonth() - 1,
-        nextTetSolar.getDay(),
-        0, 0, 0
-    ).getTime();
+    const targetDate = vietnamTimestamp(
+        tetSolar.getYear(),
+        tetSolar.getMonth(),
+        tetSolar.getDay()
+    );
 
     return {
-        isTet: false,
-        targetDate: targetDate,
+        isTet,
+        targetDate,
         currentLunarYear: targetLunarYear,
-        lunarYearName: getCanChi(targetLunarYear)
+        lunarYearName: getCanChi(targetLunarYear),
     };
 };
 
+/**
+ * Chỉ giải mã payload JWT, KHÔNG xác minh chữ ký hoặc tính hợp lệ.
+ * Backend vẫn phải xác minh token trước khi cấp quyền truy cập.
+ */
 export const parseJwt = (token: string) => {
     try {
-        const base64Url = token.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const binaryString = window.atob(base64);
-        const bytes = new Uint8Array(binaryString.length);
+        const segments = token.split(".");
 
-        for (let i = 0; i < binaryString.length; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
+        if (
+            segments.length !== 3 ||
+            !segments[1] ||
+            !/^[A-Za-z0-9_-]+$/.test(segments[1])
+        ) {
+            return null;
         }
 
-        const jsonPayload = new TextDecoder('utf-8').decode(bytes);
-        return JSON.parse(jsonPayload);
-    } catch (e) {
-        console.error('Lỗi giải mã JWT:', e);
+        const base64 = segments[1]
+            .replace(/-/g, "+")
+            .replace(/_/g, "/");
+
+        const paddedBase64 = base64.padEnd(
+            base64.length + ((4 - (base64.length % 4)) % 4),
+            "="
+        );
+
+        const binaryString = atob(paddedBase64);
+        const bytes = Uint8Array.from(
+            binaryString,
+            (char) => char.charCodeAt(0)
+        );
+
+        const payload = new TextDecoder("utf-8", {
+            fatal: true,
+        }).decode(bytes);
+
+        const parsed: unknown = JSON.parse(payload);
+
+        if (
+            parsed === null ||
+            typeof parsed !== "object" ||
+            Array.isArray(parsed)
+        ) {
+            return null;
+        }
+
+        return parsed;
+    } catch {
         return null;
     }
 };
 
-export const formatCoins = (coins: number) => {
-    if (coins >= 1000000) {
-        const tr = Math.floor(coins / 1000000);
-        const remainder = Math.floor((coins % 1000000) / 100000);
-        return remainder > 0 ? `${tr}Tr${remainder}` : `${tr}Tr`;
+/**
+ * Ví dụ: 1500 -> 1K5, 1200000 -> 1Tr2.
+ */
+export const formatCoins = (coins: number): string => {
+    if (!Number.isFinite(coins)) {
+        return "0";
     }
-    if (coins >= 1000) {
-        const k = Math.floor(coins / 1000);
-        const remainder = Math.floor((coins % 1000) / 100);
-        return remainder > 0 ? `${k}K${remainder}` : `${k}K`;
+
+    if (coins < 0) {
+        return coins.toString();
     }
+
+    if (coins >= 1_000_000) {
+        const millions = Math.floor(coins / 1_000_000);
+        const remainder = Math.floor((coins % 1_000_000) / 100_000);
+
+        return remainder > 0
+            ? `${millions}Tr${remainder}`
+            : `${millions}Tr`;
+    }
+
+    if (coins >= 1_000) {
+        const thousands = Math.floor(coins / 1_000);
+        const remainder = Math.floor((coins % 1_000) / 100);
+
+        return remainder > 0
+            ? `${thousands}K${remainder}`
+            : `${thousands}K`;
+    }
+
     return coins.toString();
 };

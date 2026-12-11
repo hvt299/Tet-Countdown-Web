@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import axios from 'axios';
-import { ArrowLeft, Ticket } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, Ticket, Sparkles } from 'lucide-react';
 import { formatCoins } from '@/utils/tetHelper';
+import api from '@/lib/api';
+import { getValidAuthToken } from '@/utils/auth';
 
 interface TicketHistory {
     _id: string;
@@ -22,15 +24,12 @@ export default function LotoHistoryPage() {
 
     useEffect(() => {
         const fetchHistory = async () => {
-            const token = document.cookie.split('; ').find(row => row.startsWith('access_token='))?.split('=')[1];
+            const token = getValidAuthToken();
             if (!token) return router.push('/login');
 
-            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
             try {
-                const response = await axios.get(`${API_URL}/loto/history`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setHistory(response.data);
+                const response = await api.get('/loto/history');
+                setHistory(Array.isArray(response.data) ? response.data : []);
             } catch (error) {
                 console.error('Lỗi lấy lịch sử:', error);
             } finally {
@@ -41,69 +40,86 @@ export default function LotoHistoryPage() {
     }, [router]);
 
     return (
-        <main className="relative min-h-screen flex flex-col font-sans overflow-x-hidden py-10 px-4 md:px-8">
+        <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
             {/* BACKGROUND */}
             <div className="inset-0 z-[-2] fixed">
-                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
+                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-linear-to-b from-red-900/90 via-black/70 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
-                {/* HEADER */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-red-800/50">
-                    <button onClick={() => router.push('/tro-choi/loto')} className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-4 py-2 rounded-full border border-red-800">
-                        <ArrowLeft size={18} strokeWidth={2.5} /> <span className="hidden sm:inline">Về Sòng Bạc</span>
-                    </button>
-                    <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 font-serif flex items-center gap-2">
-                        <Ticket className="text-yellow-500" size={28} /> Lịch Sử Mua Vé
+                {/* TOP BAR CHUẨN CÂN ĐỐI */}
+                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                    <div className="flex-1 basis-0 flex items-center justify-start">
+                        <Link
+                            href="/tro-choi/loto"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md shrink-0"
+                        >
+                            <ArrowLeft size={16} strokeWidth={2.5} />
+                            <span>Về Sòng Lô Tô</span>
+                        </Link>
+                    </div>
+
+                    <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2 shrink-0 px-2 text-center">
+                        <Sparkles className="h-5 w-5 text-yellow-400" />
+                        Lịch Sử Mua Vé Lô Tô
                     </h1>
+
+                    <div className="flex-1 basis-0 flex items-center justify-end">
+                        <div className="invisible pointer-events-none select-none px-4 py-2 text-sm" aria-hidden="true">
+                            <span>Về Sòng Lô Tô</span>
+                        </div>
+                    </div>
                 </div>
 
                 {loading ? (
-                    <div className="text-center py-20 text-yellow-500 animate-pulse font-bold text-xl">Đang tải sổ sách...</div>
+                    <div className="text-center py-20 text-yellow-300 animate-pulse font-bold text-lg font-serif">
+                        Đang mở sổ ghi vé lộc...
+                    </div>
                 ) : history.length === 0 ? (
-                    <div className="text-center py-20 bg-black/40 backdrop-blur-md rounded-2xl border border-yellow-500/30">
-                        <div className="text-6xl mb-4 opacity-50">🎟️</div>
-                        <p className="text-red-200 text-lg mb-6">Bạn chưa mua tờ vé Lô Tô nào.</p>
-                        <button onClick={() => router.push('/tro-choi/loto')} className="bg-linear-to-r from-yellow-600 to-yellow-500 text-red-900 px-6 py-3 rounded-xl font-bold hover:scale-105 transition-transform">
-                            Mua vé ngay
-                        </button>
+                    <div className="text-center py-16 tet-glass rounded-3xl p-8 max-w-md mx-auto shadow-2xl">
+                        <div className="text-6xl mb-4 animate-bounce">🎟️</div>
+                        <h3 className="font-serif text-xl font-bold text-yellow-300 mb-2">Chưa Mua Vé Nào</h3>
+                        <p className="text-red-200/90 text-sm mb-6">Bạn chưa mua tờ vé Lô Tô nào đầu xuân.</p>
+                        <Link
+                            href="/tro-choi/loto"
+                            className="tet-btn-gold px-6 py-2.5 rounded-full text-sm font-bold shadow-xl inline-block"
+                        >
+                            Mua Vé Ngay
+                        </Link>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {history.map((ticket) => (
-                            <div key={ticket._id} className="bg-red-950/60 backdrop-blur-md border border-yellow-500/30 rounded-2xl p-5 shadow-xl hover:border-yellow-400 transition-colors flex flex-col relative overflow-hidden">
-
-                                {/* Dấu watermark mờ ở góc (Icon Ticket) */}
+                            <div key={ticket._id} className="tet-glass-gold rounded-3xl p-5 shadow-xl hover:border-yellow-300 transition-all flex flex-col relative overflow-hidden">
                                 <div className="absolute -right-4 -top-4 opacity-[0.05] transform rotate-12 pointer-events-none">
-                                    <Ticket size={120} className="text-yellow-500" />
+                                    <Ticket size={120} className="text-yellow-400" />
                                 </div>
 
                                 {/* Header Card: Thời gian & Mã phiên */}
-                                <div className="flex justify-between items-center mb-4 border-b border-red-800/50 pb-2 relative z-10">
-                                    <div className="text-xs text-red-300">
-                                        {new Date(ticket.createdAt).toLocaleTimeString('vi-VN')} - {new Date(ticket.createdAt).toLocaleDateString('vi-VN')}
+                                <div className="flex justify-between items-center mb-4 border-b border-yellow-500/20 pb-2 relative z-10">
+                                    <div className="text-xs text-yellow-100/70">
+                                        {new Date(ticket.createdAt).toLocaleTimeString('vi-VN')} • {new Date(ticket.createdAt).toLocaleDateString('vi-VN')}
                                     </div>
-                                    <div className="text-xs font-mono text-yellow-500 bg-black/50 px-2 py-1 rounded">
-                                        #{ticket.sessionId.slice(-6)}
+                                    <div className="text-xs font-mono text-yellow-300 bg-black/50 px-2 py-0.5 rounded-md border border-yellow-400/20">
+                                        #{(ticket?.sessionId && ticket.sessionId.length >= 6) ? ticket.sessionId.slice(-6) : (ticket?.sessionId || '---')}
                                     </div>
                                 </div>
 
                                 {/* Ma trận vé 3x9 */}
-                                <div className="bg-black/30 rounded-xl p-3 mb-4 flex-1 relative z-10 flex flex-col gap-1 md:gap-1.5 justify-center">
+                                <div className="bg-black/30 rounded-2xl p-3 mb-4 flex-1 relative z-10 flex flex-col gap-1 md:gap-1.5 justify-center border border-yellow-500/15">
                                     {ticket.matrix.map((row, rIdx) => (
-                                        <div key={rIdx} className="grid grid-cols-9 gap-1 md:gap-1.5">
+                                        <div key={rIdx} className="grid grid-cols-9 gap-1">
                                             {row.map((num, cIdx) => (
                                                 <div
                                                     key={cIdx}
-                                                    className={`flex items-center justify-center aspect-square rounded text-[10px] sm:text-xs font-bold transition-colors
-                                                        ${num === 0
-                                                            ? 'bg-transparent border border-dashed border-gray-500/50'
-                                                            : 'bg-yellow-100 text-red-900 border border-yellow-400 shadow-sm'
-                                                        }
-                                                    `}
+                                                    className={`flex items-center justify-center aspect-square rounded-md text-[10px] sm:text-xs font-bold transition-colors ${
+                                                        num === 0
+                                                            ? 'bg-transparent text-transparent'
+                                                            : 'bg-red-900/80 border border-yellow-500/40 text-yellow-200'
+                                                    }`}
                                                 >
-                                                    {num > 0 ? num : ''}
+                                                    {num === 0 ? '' : num}
                                                 </div>
                                             ))}
                                         </div>
@@ -111,11 +127,11 @@ export default function LotoHistoryPage() {
                                 </div>
 
                                 {/* Giá vé */}
-                                <div className="mt-auto p-3 rounded-xl border relative z-10 flex items-center justify-between bg-yellow-900/30 border-yellow-500/50">
-                                    <span className="text-sm font-bold text-yellow-500 uppercase">Giá Vé</span>
-                                    <div className="text-xl font-bold flex items-center gap-1 text-yellow-400">
-                                        {formatCoins(ticket.price)} <span className="text-sm">🪙</span>
-                                    </div>
+                                <div className="flex justify-between items-center pt-3 border-t border-yellow-500/20 relative z-10">
+                                    <span className="text-xs text-white/70">Giá vé:</span>
+                                    <span className="text-sm font-bold text-yellow-300 flex items-center gap-1">
+                                        {formatCoins(ticket.price)} 🪙
+                                    </span>
                                 </div>
                             </div>
                         ))}

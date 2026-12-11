@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import axios from 'axios';
-import { ArrowLeft, History, TrendingUp, TrendingDown } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, TrendingUp, TrendingDown, Sparkles } from 'lucide-react';
 import { formatCoins } from '@/utils/tetHelper';
+import api from '@/lib/api';
+import { getValidAuthToken } from '@/utils/auth';
 
 const ANIMAL_ICONS: Record<string, { icon: string, name: string }> = {
     nai: { icon: '🦌', name: 'Nai' }, bau: { icon: '🥒', name: 'Bầu' },
@@ -20,15 +22,12 @@ export default function BauCuaHistoryPage() {
 
     useEffect(() => {
         const fetchHistory = async () => {
-            const token = document.cookie.split('; ').find(row => row.startsWith('access_token='))?.split('=')[1];
+            const token = getValidAuthToken();
             if (!token) return router.push('/login');
 
-            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
             try {
-                const response = await axios.get(`${API_URL}/bau-cua/history`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setHistory(response.data);
+                const response = await api.get('/bau-cua/history');
+                setHistory(Array.isArray(response.data) ? response.data : []);
             } catch (error) {
                 console.error('Lỗi lấy lịch sử:', error);
             } finally {
@@ -39,32 +38,52 @@ export default function BauCuaHistoryPage() {
     }, [router]);
 
     return (
-        <main className="relative min-h-screen flex flex-col font-sans overflow-x-hidden py-10 px-4 md:px-8">
+        <main className="relative min-h-screen font-sans overflow-x-hidden py-10 px-4 selection:bg-yellow-400 selection:text-red-950">
             <div className="inset-0 z-[-2] fixed">
-                            <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover" priority />
-                        </div>
-                        <div className="inset-0 z-10 bg-linear-to-b from-red-900/90 via-black/70 to-red-950/90 fixed"></div>
+                <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
+            </div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
-                {/* HEADER */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-red-800/50">
-                    <button onClick={() => router.push('/tro-choi/bau-cua')} className="text-yellow-500 hover:text-yellow-300 flex items-center gap-1 transition-colors text-sm font-medium bg-red-950/50 px-4 py-2 rounded-full border border-red-800">
-                        <ArrowLeft size={18} strokeWidth={2.5} /> <span className="hidden sm:inline">Về Sòng Bạc</span>
-                    </button>
-                    <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 font-serif flex items-center gap-2">
-                        <History className="text-yellow-500" size={28} /> Lịch Sử Cược
+                {/* TOP BAR CHUẨN CÂN ĐỐI */}
+                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                    <div className="flex-1 basis-0 flex items-center justify-start">
+                        <Link
+                            href="/tro-choi/bau-cua"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md shrink-0"
+                        >
+                            <ArrowLeft size={16} strokeWidth={2.5} />
+                            <span>Về Sòng Bầu Cua</span>
+                        </Link>
+                    </div>
+
+                    <h1 className="font-serif text-xl sm:text-2xl font-bold tet-gold-text flex items-center gap-2 shrink-0 px-2 text-center">
+                        <Sparkles className="h-5 w-5 text-yellow-400" />
+                        Lịch Sử Cược Bầu Cua
                     </h1>
+
+                    <div className="flex-1 basis-0 flex items-center justify-end">
+                        <div className="invisible pointer-events-none select-none px-4 py-2 text-sm" aria-hidden="true">
+                            <span>Về Sòng Bầu Cua</span>
+                        </div>
+                    </div>
                 </div>
 
                 {loading ? (
-                    <div className="text-center py-20 text-yellow-500 animate-pulse font-bold text-xl">Đang tải sổ sách...</div>
+                    <div className="text-center py-20 text-yellow-300 animate-pulse font-bold text-lg font-serif">
+                        Đang mở sổ ghi sòng cược...
+                    </div>
                 ) : history.length === 0 ? (
-                    <div className="text-center py-20 bg-black/40 backdrop-blur-md rounded-2xl border border-yellow-500/30">
-                        <div className="text-6xl mb-4 opacity-50">🎲</div>
-                        <p className="text-red-200 text-lg mb-6">Bạn chưa tham gia ván cược nào.</p>
-                        <button onClick={() => router.push('/tro-choi/bau-cua')} className="bg-linear-to-r from-yellow-600 to-yellow-500 text-red-900 px-6 py-3 rounded-xl font-bold hover:scale-105 transition-transform">
-                            Vào sòng ngay
-                        </button>
+                    <div className="text-center py-16 tet-glass rounded-3xl p-8 max-w-md mx-auto shadow-2xl">
+                        <div className="text-6xl mb-4 animate-bounce">🎲</div>
+                        <h3 className="font-serif text-xl font-bold text-yellow-300 mb-2">Chưa Có Ván Cược Nào</h3>
+                        <p className="text-red-200/90 text-sm mb-6">Bạn chưa tham gia ván cược Bầu Cua nào đầu xuân.</p>
+                        <Link
+                            href="/tro-choi/bau-cua"
+                            className="tet-btn-gold px-6 py-2.5 rounded-full text-sm font-bold shadow-xl inline-block"
+                        >
+                            Vào Sòng Ngay
+                        </Link>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -73,56 +92,54 @@ export default function BauCuaHistoryPage() {
                             const userBets = Object.entries(item.bets).filter(([_, amount]) => (amount as number) > 0);
 
                             return (
-                                <div key={item._id} className="bg-red-950/60 backdrop-blur-md border border-yellow-500/30 rounded-2xl p-5 shadow-xl hover:border-yellow-400 transition-colors flex flex-col relative overflow-hidden">
-
+                                <div key={item._id} className="tet-glass-gold rounded-3xl p-5 shadow-xl hover:border-yellow-300 transition-all flex flex-col relative overflow-hidden">
                                     {/* Dấu watermark Thắng/Thua mờ ở góc */}
                                     <div className="absolute -right-4 -top-4 opacity-10 transform rotate-12 pointer-events-none">
                                         {isWin ? <TrendingUp size={120} className="text-green-500" /> : <TrendingDown size={120} className="text-red-500" />}
                                     </div>
 
                                     {/* Header Card: Thời gian & Mã phiên */}
-                                    <div className="flex justify-between items-center mb-4 border-b border-red-800/50 pb-2 relative z-10">
-                                        <div className="text-xs text-red-300">
-                                            {new Date(item.createdAt).toLocaleTimeString('vi-VN')} - {new Date(item.createdAt).toLocaleDateString('vi-VN')}
+                                    <div className="flex justify-between items-center mb-4 border-b border-yellow-500/20 pb-2 relative z-10">
+                                        <div className="text-xs text-yellow-100/70">
+                                            {new Date(item.createdAt).toLocaleTimeString('vi-VN')} • {new Date(item.createdAt).toLocaleDateString('vi-VN')}
                                         </div>
-                                        <div className="text-xs font-mono text-yellow-500 bg-black/50 px-2 py-1 rounded">
-                                            #{item.sessionId.slice(-6)}
+                                        <div className="text-xs font-mono text-yellow-300 bg-black/50 px-2 py-0.5 rounded-md border border-yellow-400/20">
+                                            #{(item?.sessionId && item.sessionId.length >= 6) ? item.sessionId.slice(-6) : (item?.sessionId || '---')}
                                         </div>
                                     </div>
 
                                     {/* Kết quả Mở Bát */}
                                     <div className="flex flex-col items-center mb-4 relative z-10">
-                                        <span className="text-xs text-yellow-500/80 uppercase tracking-widest mb-2 font-bold">Kết quả Mở Bát</span>
-                                        <div className="flex gap-3">
+                                        <span className="text-[11px] text-yellow-300/80 uppercase tracking-widest mb-2 font-bold">Kết quả Mở Bát</span>
+                                        <div className="flex gap-2.5">
                                             {item.result.map((animal: string, idx: number) => (
-                                                <div key={idx} className="w-12 h-12 bg-white rounded-lg border-2 border-gray-300 flex items-center justify-center text-3xl shadow-inner">
+                                                <div key={idx} className="w-11 h-11 bg-white/95 rounded-xl border border-yellow-400/60 flex items-center justify-center text-2xl shadow-inner">
                                                     {ANIMAL_ICONS[animal]?.icon}
                                                 </div>
                                             ))}
                                         </div>
                                     </div>
 
-                                    {/* Chi tiết đặt cược của User */}
-                                    <div className="bg-black/30 rounded-xl p-3 mb-4 flex-1 relative z-10">
-                                        <span className="text-xs text-red-300 block mb-2">Bạn đã đặt:</span>
-                                        <div className="flex flex-wrap gap-2">
+                                    {/* Chi tiết Cược */}
+                                    <div className="bg-black/30 p-3 rounded-2xl border border-yellow-500/20 mb-4 grow relative z-10">
+                                        <span className="text-[10px] text-yellow-200/70 uppercase tracking-wider block mb-1.5 font-bold">Cửa Đặt:</span>
+                                        <div className="flex flex-wrap gap-1.5">
                                             {userBets.map(([animal, amount]) => (
-                                                <div key={animal} className="flex items-center gap-1 bg-red-900/50 border border-red-800 rounded px-2 py-1">
-                                                    <span className="text-lg">{ANIMAL_ICONS[animal]?.icon}</span>
-                                                    <span className="text-yellow-400 font-mono text-xs font-bold">{formatCoins(amount as number)}</span>
-                                                </div>
+                                                <span key={animal} className="bg-red-950/70 text-yellow-200 px-2.5 py-1 rounded-lg text-xs font-semibold border border-yellow-400/20 flex items-center gap-1">
+                                                    <span>{ANIMAL_ICONS[animal]?.icon}</span>
+                                                    <span>{ANIMAL_ICONS[animal]?.name}:</span>
+                                                    <strong className="text-yellow-400">{formatCoins(amount as number)}</strong>
+                                                </span>
                                             ))}
                                         </div>
                                     </div>
 
-                                    {/* Tổng kết Lời/Lỗ */}
-                                    <div className={`mt-auto p-3 rounded-xl border relative z-10 flex items-center justify-between
-                                        ${isWin ? 'bg-green-900/30 border-green-500/50' : 'bg-red-900/30 border-red-500/50'}
-                                    `}>
-                                        <span className="text-sm font-bold text-white uppercase">{isWin ? 'Thắng Lớn' : 'Thua Cược'}</span>
-                                        <div className={`text-xl font-bold flex items-center gap-1 ${isWin ? 'text-green-400' : 'text-red-400'}`}>
-                                            {isWin ? '+' : '-'}{formatCoins(Math.abs(item.netProfit))} <span className="text-sm">🪙</span>
-                                        </div>
+                                    {/* Lợi nhuận Ván */}
+                                    <div className="flex justify-between items-center pt-3 border-t border-yellow-500/20 relative z-10">
+                                        <span className="text-xs text-white/70">Tổng kết:</span>
+                                        <span className={`text-base font-black flex items-center gap-1 ${isWin ? 'text-green-300' : item.netProfit === 0 ? 'text-yellow-300' : 'text-red-300'}`}>
+                                            {item.netProfit > 0 ? `+${formatCoins(item.netProfit)}` : formatCoins(item.netProfit)} 🪙
+                                        </span>
                                     </div>
                                 </div>
                             );
