@@ -3,19 +3,7 @@
 import { useState, useEffect, use } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  Share2,
-  Copy,
-  Check,
-  Camera,
-  Sparkles,
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  Settings,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Share2, Check, Camera, Sparkles, Plus, ChevronLeft, ChevronRight, Settings, X } from 'lucide-react';
 import api from '@/lib/api';
 import { getValidAuthToken } from '@/utils/auth';
 import { TreeDetail, TreeGift, TreeTheme } from '@/types/tree.types';
@@ -148,7 +136,7 @@ export default function TreeDetailPage({ params }: { params: Promise<{ id: strin
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+      <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
       <div className="relative z-20 max-w-5xl mx-auto">
         {/* TOP BAR */}

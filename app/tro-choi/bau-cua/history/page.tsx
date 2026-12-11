@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, History, TrendingUp, TrendingDown, Sparkles } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Sparkles } from 'lucide-react';
 import { formatCoins } from '@/utils/tetHelper';
 import api from '@/lib/api';
 import { getValidAuthToken } from '@/utils/auth';
@@ -42,7 +42,7 @@ export default function BauCuaHistoryPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI */}

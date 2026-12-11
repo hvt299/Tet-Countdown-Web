@@ -67,7 +67,7 @@ export default function PublicLuckyBudsPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI */}
@@ -113,14 +113,14 @@ export default function PublicLuckyBudsPage() {
                             <Sparkles className="h-3.5 w-3.5" />
                         </div>
 
-                        <div className="relative bg-gradient-to-br from-yellow-200 to-amber-300 p-6 rounded-full w-36 h-36 flex flex-col items-center justify-center shadow-inner border-4 border-yellow-500 mb-6 transform hover:scale-105 transition-transform">
-                            <span className="text-5xl font-extrabold text-red-600">{data.coinsReceived}</span>
-                            <span className="text-xs font-bold text-red-900 mt-1 uppercase">Xu Lộc 🪙</span>
+                        <div className="w-20 h-20 bg-linear-to-br from-red-600 to-amber-600 rounded-full flex items-center justify-center border-2 border-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.4)] mb-6">
+                            <span className="text-2xl font-black text-yellow-200">{data.coinsReceived}</span>
+                            <span className="text-xs text-yellow-200 ml-1">🪙</span>
                         </div>
 
                         <div className="w-full text-center bg-black/30 p-4 rounded-2xl border border-yellow-500/20">
-                            <p className="text-red-100 text-sm italic font-handwriting text-lg leading-relaxed">
-                                "{data.wish?.content}"
+                            <p className="text-yellow-100 text-xs sm:text-sm font-serif leading-relaxed italic">
+                                “{data.wish?.content}”
                             </p>
                         </div>
                     </div>

@@ -4,23 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  User,
-  BadgeCheck,
-  AlertCircle,
-  Coins,
-  Snowflake,
-  Lock,
-  Eye,
-  EyeOff,
-  Camera,
-  Save,
-  ShieldCheck,
-  Sparkles,
-  LogOut,
-  Calendar,
-} from 'lucide-react';
+import { ArrowLeft, BadgeCheck, AlertCircle, Coins, Snowflake, Lock, Eye, EyeOff, Camera, Save, ShieldCheck, Sparkles, LogOut, Calendar } from 'lucide-react';
 import api from '@/lib/api';
 import { getValidAuthToken, clearAuthData, setAuthSession } from '@/utils/auth';
 
@@ -198,7 +182,7 @@ export default function ProfilePage() {
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+      <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
       <div className="relative z-20 max-w-5xl mx-auto space-y-6">
         {/* TOP BAR */}
@@ -239,7 +223,7 @@ export default function ProfilePage() {
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-yellow-400 object-cover shadow-lg"
                   />
                 ) : (
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 text-red-950 flex items-center justify-center text-3xl font-bold font-serif shadow-inner">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-linear-to-br from-yellow-400 to-yellow-600 text-red-950 flex items-center justify-center text-3xl font-bold font-serif shadow-inner">
                     {fullName?.charAt(0) || profileData?.username?.charAt(0) || 'U'}
                   </div>
                 )}

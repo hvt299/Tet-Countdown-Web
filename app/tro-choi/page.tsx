@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Gamepad2, Sparkles, ChevronRight, Lock } from 'lucide-react';
-import { Solar, Lunar } from 'lunar-javascript';
+import { ArrowLeft, Sparkles, ChevronRight, Lock } from 'lucide-react';
 import { checkTetState } from '@/utils/tetHelper';
 
 export default function GamesHubPage() {
@@ -25,7 +24,7 @@ export default function GamesHubPage() {
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+      <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
       {/* CONTAINER CHUẨN MAX-W-5XL */}
       <div className="relative z-20 max-w-5xl mx-auto">
@@ -70,7 +69,7 @@ export default function GamesHubPage() {
               className={`h-full rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center transform transition-all duration-300 shadow-xl ${
                 isFestivalTime
                   ? 'tet-glass-gold hover:-translate-y-2 hover:border-yellow-300'
-                  : 'tet-glass opacity-60 grayscale cursor-not-allowed hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40'
+                  : 'tet-glass opacity-60 grayscale cursor-not-allowed hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40'
               }`}
             >
               <div className="text-6xl mb-4 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 drop-shadow-md">
@@ -79,7 +78,7 @@ export default function GamesHubPage() {
               <h3 className={`text-xl sm:text-2xl font-bold font-serif mb-2 ${isFestivalTime ? 'text-yellow-300' : 'text-yellow-400/80'}`}>
                 Bầu Cua Tôm Cá
               </h3>
-              <p className="text-xs sm:text-sm text-red-100/80 leading-relaxed min-h-[40px]">
+              <p className="text-xs sm:text-sm text-red-100/80 leading-relaxed min-h-10">
                 Sòng cược náo nhiệt thời gian thực, tung xúc xắc và nhận thưởng liền tay!
               </p>
 
@@ -110,7 +109,7 @@ export default function GamesHubPage() {
               className={`h-full rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center transform transition-all duration-300 shadow-xl ${
                 isFestivalTime
                   ? 'tet-glass-gold hover:-translate-y-2 hover:border-yellow-300'
-                  : 'tet-glass opacity-60 grayscale cursor-not-allowed hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40'
+                  : 'tet-glass opacity-60 grayscale cursor-not-allowed hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40'
               }`}
             >
               <div className="text-6xl mb-4 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300 drop-shadow-md">
@@ -119,7 +118,7 @@ export default function GamesHubPage() {
               <h3 className={`text-xl sm:text-2xl font-bold font-serif mb-2 ${isFestivalTime ? 'text-yellow-300' : 'text-yellow-400/80'}`}>
                 Lô Tô Đầu Xuân
               </h3>
-              <p className="text-xs sm:text-sm text-red-100/80 leading-relaxed min-h-[40px]">
+              <p className="text-xs sm:text-sm text-red-100/80 leading-relaxed min-h-10">
                 Cùng chọn vé, hồi hộp dò số quay cầu, kinh báo rinh Jackpot siêu lộc!
               </p>
 

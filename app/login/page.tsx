@@ -130,7 +130,7 @@ export default function LoginPage() {
   if (checkingUser) {
     return (
       <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-red-950 font-sans text-white">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-red-950/80 via-black/60 to-red-950/90" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-red-950/80 via-black/60 to-red-950/90" />
         <div className="relative z-10 flex flex-col items-center">
           <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full border border-yellow-400/30 bg-yellow-400/10 shadow-[0_0_35px_rgba(234,179,8,0.2)]">
             <Sparkles className="h-10 w-10 animate-spin text-yellow-300" />
@@ -150,7 +150,7 @@ export default function LoginPage() {
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/80 via-black/60 to-red-950/90 fixed"></div>
+      <div className="inset-0 z-10 bg-linear-to-b from-red-950/80 via-black/60 to-red-950/90 fixed"></div>
 
       <div className="relative z-20 w-full max-w-md tet-glass-gold p-6 sm:p-8 rounded-3xl shadow-2xl transition-all duration-300">
         {/* BACK BUTTON */}

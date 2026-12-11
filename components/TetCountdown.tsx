@@ -74,7 +74,7 @@ export default function TetCountdown() {
         {timeUnits.map(({ label, value }) => (
           <div
             key={label}
-            className="group flex flex-col items-center justify-center p-3 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl border border-yellow-400/40 bg-gradient-to-b from-red-950/90 to-black/85 backdrop-blur-md shadow-xl transition-transform hover:-translate-y-1"
+            className="group flex flex-col items-center justify-center p-3 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl border border-yellow-400/40 bg-linear-to-b from-red-950/90 to-black/85 backdrop-blur-md shadow-xl transition-transform hover:-translate-y-1"
           >
             <div className="font-mono text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tabular-nums text-yellow-200 drop-shadow">
               {value < 10 ? `0${value}` : value}

@@ -68,7 +68,7 @@ export default function PublicCalligraphyPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI */}
@@ -107,7 +107,7 @@ export default function PublicCalligraphyPage() {
                     </div>
 
                     {/* GIẤY XUYẾN CHỈ */}
-                    <div className="relative w-full max-w-sm bg-red-800 rounded-sm shadow-[0_15px_40px_rgba(0,0,0,0.85)] border-[6px] border-double border-yellow-400 p-6 sm:p-8 flex flex-col items-center justify-center min-h-[460px]">
+                    <div className="relative w-full max-w-sm bg-red-800 rounded-sm shadow-[0_15px_40px_rgba(0,0,0,0.85)] border-[6px] border-double border-yellow-400 p-6 sm:p-8 flex flex-col items-center justify-center min-h-115">
                         <div className="absolute top-2 left-2 w-3 h-3 rounded-full bg-yellow-400/50"></div>
                         <div className="absolute top-2 right-2 w-3 h-3 rounded-full bg-yellow-400/50"></div>
                         <div className="absolute bottom-2 left-2 w-3 h-3 rounded-full bg-yellow-400/50"></div>

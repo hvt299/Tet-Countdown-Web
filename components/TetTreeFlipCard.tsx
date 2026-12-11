@@ -27,7 +27,7 @@ export default function TetTreeFlipCard({
       return (
         <div className="w-full rounded-3xl border border-yellow-400/35 bg-black/40 p-5 text-center shadow-2xl backdrop-blur-xl md:p-6 transition-all hover:border-yellow-400/50">
           <div className="relative mb-4 flex justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-yellow-300/50 bg-gradient-to-br from-red-800 to-red-950 shadow-[0_0_25px_rgba(234,179,8,0.2)]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-yellow-300/50 bg-linear-to-br from-red-800 to-red-950 shadow-[0_0_25px_rgba(234,179,8,0.2)]">
               <span className="text-3xl">🌸</span>
             </div>
             {canFlip && (
@@ -54,7 +54,7 @@ export default function TetTreeFlipCard({
             Mỗi độ xuân về, một cây lộc biếc đơm hoa, lưu giữ ước nguyện và tài lộc đầu năm.
           </p>
 
-          <div className="my-4 h-px bg-gradient-to-r from-transparent via-yellow-400/40 to-transparent" />
+          <div className="my-4 h-px bg-linear-to-r from-transparent via-yellow-400/40 to-transparent" />
 
           <div className="space-y-2.5 text-left text-xs sm:text-sm text-white/85">
             <p className="flex items-start gap-2.5">
@@ -78,7 +78,7 @@ export default function TetTreeFlipCard({
     return (
       <div className="w-full rounded-3xl border border-yellow-400/30 bg-black/45 p-5 text-center shadow-2xl backdrop-blur-xl md:p-6">
         <div className="relative mb-4 flex justify-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-yellow-300/40 bg-gradient-to-br from-amber-800/70 to-red-950/90 shadow-[0_0_25px_rgba(234,179,8,0.2)]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-yellow-300/40 bg-linear-to-br from-amber-800/70 to-red-950/90 shadow-[0_0_25px_rgba(234,179,8,0.2)]">
             <Calendar className="h-8 w-8 text-yellow-300" />
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function TetTreeFlipCard({
           Xuân {lunarYearName} Đang Đến Gần
         </p>
 
-        <div className="my-3.5 h-px bg-gradient-to-r from-transparent via-yellow-400/35 to-transparent" />
+        <div className="my-3.5 h-px bg-linear-to-r from-transparent via-yellow-400/35 to-transparent" />
 
         <div className="space-y-2.5 text-left text-xs sm:text-sm text-white/80">
           <p className="flex items-start gap-2.5">
@@ -122,17 +122,16 @@ export default function TetTreeFlipCard({
   // Giao diện lật 3D (chỉ kích hoạt khi Tới Tết)
   return (
     <div
-      className="group relative w-full [perspective:1200px]"
+      className="group relative w-full perspective-distant"
       style={{ minHeight: '340px' }}
     >
       <div
-        className={`relative w-full h-full transition-transform duration-700 ease-out [transform-style:preserve-3d] ${
-          isFlipped ? '[transform:rotateY(180deg)]' : ''
-        }`}
+        className={`relative w-full h-full transition-transform duration-700 ease-out transform-3d ${isFlipped ? 'transform-[rotateY(180deg)]' : ''
+          }`}
       >
         {/* MẶT TRƯỚC (FRONT) */}
         <div
-          className="w-full [backface-visibility:hidden] cursor-pointer"
+          className="w-full backface-hidden cursor-pointer"
           onClick={() => setIsFlipped(true)}
         >
           {renderFrontContent()}
@@ -140,7 +139,7 @@ export default function TetTreeFlipCard({
 
         {/* MẶT SAU (BACK) - CÂY MAI / CÂY ĐÀO LUNG LINH */}
         <div
-          className="absolute inset-0 w-full h-full rounded-3xl border border-yellow-400/40 bg-gradient-to-b from-red-950/95 via-black/85 to-amber-950/90 p-4 sm:p-5 text-center shadow-2xl backdrop-blur-xl [backface-visibility:hidden] [transform:rotateY(180deg)] flex flex-col items-center justify-between cursor-pointer"
+          className="absolute inset-0 w-full h-full rounded-3xl border border-yellow-400/40 bg-linear-to-b from-red-950/95 via-black/85 to-amber-950/90 p-4 sm:p-5 text-center shadow-2xl backdrop-blur-xl backface-hidden transform-[rotateY(180deg)] flex flex-col items-center justify-between cursor-pointer"
           onClick={() => setIsFlipped(false)}
         >
           {/* HEADER MẶT SAU & NÚT CHỌN CÂY MAI / CÂY ĐÀO */}
@@ -153,22 +152,20 @@ export default function TetTreeFlipCard({
               <button
                 type="button"
                 onClick={() => setSelectedTree('mai')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all ${
-                  selectedTree === 'mai'
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all ${selectedTree === 'mai'
                     ? 'bg-yellow-400 text-red-950 shadow-sm'
                     : 'text-yellow-200/80 hover:text-yellow-100'
-                }`}
+                  }`}
               >
                 🌼 Mai Vàng
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedTree('dao')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all ${
-                  selectedTree === 'dao'
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition-all ${selectedTree === 'dao'
                     ? 'bg-pink-500 text-white shadow-sm'
                     : 'text-yellow-200/80 hover:text-yellow-100'
-                }`}
+                  }`}
               >
                 🌸 Đào Thắm
               </button>
@@ -201,9 +198,8 @@ export default function TetTreeFlipCard({
               />
               {/* Ánh sáng lung linh nhẹ bao quanh cây */}
               <div
-                className={`pointer-events-none absolute inset-0 -m-3 rounded-full blur-xl ${
-                  selectedTree === 'mai' ? 'bg-yellow-400/20' : 'bg-pink-500/20'
-                }`}
+                className={`pointer-events-none absolute inset-0 -m-3 rounded-full blur-xl ${selectedTree === 'mai' ? 'bg-yellow-400/20' : 'bg-pink-500/20'
+                  }`}
               />
             </div>
           </div>

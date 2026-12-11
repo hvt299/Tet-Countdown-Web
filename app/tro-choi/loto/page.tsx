@@ -152,7 +152,7 @@ export default function LotoPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI VỚI PHẦN TỬ GIẢ LẬP ĐỐI TRỌNG */}
@@ -251,7 +251,7 @@ export default function LotoPage() {
                                     disabled={gameState !== 'BUYING'}
                                     className={`w-full flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-base sm:text-lg transition-all duration-300 shadow-xl border-2
                                         ${gameState === 'BUYING'
-                                            ? 'bg-gradient-to-r from-red-600 to-amber-600 text-yellow-100 border-yellow-400 hover:scale-[1.02] active:scale-98 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.3)]'
+                                            ? 'bg-linear-to-r from-red-600 to-amber-600 text-yellow-100 border-yellow-400 hover:scale-[1.02] active:scale-98 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.3)]'
                                             : 'bg-black/40 text-stone-400 border-stone-700 cursor-not-allowed opacity-80'}
                                     `}
                                 >
@@ -279,7 +279,7 @@ export default function LotoPage() {
                                         disabled={gameState !== 'BUYING' || myTickets.length >= 3}
                                         className={`w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-base transition-all duration-300 shadow-xl border-2
                                             ${gameState === 'BUYING' && myTickets.length < 3
-                                                ? 'bg-gradient-to-r from-red-600 to-amber-600 text-yellow-100 border-yellow-400 hover:scale-[1.02] active:scale-98 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.3)]'
+                                                ? 'bg-linear-to-r from-red-600 to-amber-600 text-yellow-100 border-yellow-400 hover:scale-[1.02] active:scale-98 cursor-pointer shadow-[0_0_20px_rgba(234,179,8,0.3)]'
                                                 : 'bg-black/40 text-stone-400 border-stone-700 cursor-not-allowed opacity-80'}
                                         `}
                                     >

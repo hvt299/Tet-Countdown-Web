@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Gift, Share2, History, Sparkles } from 'lucide-react';
+import { ArrowLeft, Gift, Share2, Sparkles } from 'lucide-react';
 import api from '@/lib/api';
 import { getValidAuthToken } from '@/utils/auth';
 
@@ -47,7 +47,7 @@ export default function LuckyBudsHistoryPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI */}
@@ -95,14 +95,16 @@ export default function LuckyBudsHistoryPage() {
                                     {new Date(item.pickedAt).toLocaleDateString('vi-VN')} • {new Date(item.pickedAt).toLocaleTimeString('vi-VN')}
                                 </div>
 
-                                <div className="w-20 h-20 bg-gradient-to-br from-red-600 to-amber-600 rounded-full flex items-center justify-center border-2 border-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.4)] mb-4">
+                                <div className="w-20 h-20 bg-linear-to-br from-red-600 to-amber-600 rounded-full flex items-center justify-center border-2 border-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.4)] mb-4">
                                     <span className="text-2xl font-black text-yellow-200">{item.coinsReceived}</span>
                                     <span className="text-xs text-yellow-200 ml-1">🪙</span>
                                 </div>
 
                                 <div className="grow w-full mb-4">
                                     <div className="bg-black/30 p-4 rounded-2xl border border-yellow-500/20 h-full flex items-center justify-center">
-                                        <p className="text-red-100 text-sm italic font-handwriting text-lg leading-relaxed">"{item.wishId?.content}"</p>
+                                        <p className="text-yellow-100 text-xs sm:text-sm font-serif leading-relaxed italic">
+                                            “{item.wishId?.content}”
+                                        </p>
                                     </div>
                                 </div>
 

@@ -42,20 +42,20 @@ export default function TetTreeScene({
   const treeImage = isMai
     ? '/images/mai-tree.png'
     : isQuat
-    ? '/images/mai-tree.png'
-    : '/images/dao-tree.png';
+      ? '/images/mai-tree.png'
+      : '/images/dao-tree.png';
 
   const themeTitle = isMai
     ? 'Mai Vàng Phú Quý'
     : isQuat
-    ? 'Quất Cảnh Tài Lộc'
-    : 'Đào Thắm Nghênh Xuân';
+      ? 'Quất Cảnh Tài Lộc'
+      : 'Đào Thắm Nghênh Xuân';
 
   return (
-    <div className="relative w-full max-w-4xl mx-auto rounded-3xl overflow-hidden border border-yellow-400/30 bg-gradient-to-b from-[#3a0a0a] via-[#1c0404] to-[#120202] shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl p-4 sm:p-8">
+    <div className="relative w-full max-w-4xl mx-auto rounded-3xl overflow-hidden border border-yellow-400/30 bg-linear-to-b from-[#3a0a0a] via-[#1c0404] to-[#120202] shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-xl p-4 sm:p-8">
       {/* GLOW VÀNG VÀ ÁNH TRĂNG */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-3/4 h-3/4 rounded-full bg-gradient-to-b from-yellow-500/15 via-red-500/10 to-transparent blur-3xl pointer-events-none" />
-      <div className="absolute top-6 right-8 w-16 h-16 rounded-full bg-gradient-to-br from-yellow-100 to-amber-300 opacity-80 shadow-[0_0_40px_rgba(254,240,138,0.5)] pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-3/4 h-3/4 rounded-full bg-linear-to-b from-yellow-500/15 via-red-500/10 to-transparent blur-3xl pointer-events-none" />
+      <div className="absolute top-6 right-8 w-16 h-16 rounded-full bg-linear-to-br from-yellow-100 to-amber-300 opacity-80 shadow-[0_0_40px_rgba(254,240,138,0.5)] pointer-events-none" />
 
       {/* HEADER CỦA CÂY */}
       <div className="relative z-10 text-center mb-4">
@@ -70,9 +70,9 @@ export default function TetTreeScene({
       </div>
 
       {/* KHUNG CÂY TẾT CHÍNH */}
-      <div className="relative w-full aspect-[4/4.5] sm:aspect-[4/3.8] max-h-[640px] flex items-center justify-center">
+      <div className="relative w-full aspect-4/4.5 sm:aspect-[4/3.8] max-h-160 flex items-center justify-center">
         {/* HÌNH CÂY CỔ THỤ */}
-        <div className="relative w-full h-full animate-swing">
+        <div className="relative w-full h-full">
           <Image
             src={treeImage}
             alt="Cây Tết"
@@ -96,15 +96,14 @@ export default function TetTreeScene({
               onClick={() => onSelectGift(gift)}
             >
               {/* DÂY TREO */}
-              <div className="w-0.5 h-5 bg-gradient-to-b from-yellow-300 to-red-600 mx-auto -mb-1 animate-pulse" />
+              <div className="w-0.5 h-5 bg-linear-to-b from-yellow-300 to-red-600 mx-auto -mb-1 animate-pulse" />
 
               {/* PHỤ KIỆN ĐUNG ĐƯA */}
               <div
-                className={`relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl shadow-xl border border-yellow-300/60 backdrop-blur-md transform transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1 ${
-                  gift.isOpened
-                    ? 'bg-amber-900/80 border-yellow-400/40 opacity-90'
-                    : 'bg-gradient-to-br from-red-600 to-red-900 animate-bounce-slow shadow-[0_0_15px_rgba(234,179,8,0.4)]'
-                }`}
+                className={`relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl shadow-xl border border-yellow-300/60 backdrop-blur-md transform transition-all duration-300 group-hover:scale-125 group-hover:-translate-y-1 ${gift.isOpened
+                  ? 'bg-amber-900/80 border-yellow-400/40 opacity-90'
+                  : 'bg-linear-to-br from-red-600 to-red-900 animate-bounce-slow shadow-[0_0_15px_rgba(234,179,8,0.4)]'
+                  }`}
               >
                 <span className="text-xl sm:text-2xl drop-shadow-md">
                   {ornament.icon}
@@ -141,7 +140,7 @@ export default function TetTreeScene({
 
         {/* THÔNG BÁO KHI CÂY CHƯA CÓ PHONG BAO NÀO */}
         {gifts.length === 0 && (
-          <div className="absolute bottom-16 sm:bottom-6 left-4 z-20 max-w-[260px] sm:max-w-xs bg-black/60 border border-yellow-400/30 p-2.5 sm:p-3 rounded-2xl backdrop-blur-md text-left shadow-lg pointer-events-none">
+          <div className="absolute bottom-16 sm:bottom-6 left-4 z-20 max-w-65 sm:max-w-xs bg-black/60 border border-yellow-400/30 p-2.5 sm:p-3 rounded-2xl backdrop-blur-md text-left shadow-lg pointer-events-none">
             <p className="text-yellow-300 font-bold text-xs flex items-center gap-1 mb-0.5">
               <span>🌸 Cây Tết đón lộc đầu xuân</span>
             </p>

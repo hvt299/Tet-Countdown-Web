@@ -60,9 +60,9 @@ export default function Home() {
         const response = await api.get('/calligraphy/recent');
         const filteredData = Array.isArray(response.data)
           ? response.data.filter((item: any) => {
-              const itemTime = new Date(item.createdAt).getTime();
-              return itemTime >= tetTime && itemTime <= endOfMung10;
-            })
+            const itemTime = new Date(item.createdAt).getTime();
+            return itemTime >= tetTime && itemTime <= endOfMung10;
+          })
           : [];
         setCalligraphies(filteredData.slice(0, 10));
       } catch (error) {
@@ -108,7 +108,7 @@ export default function Home() {
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/80 via-black/55 to-red-950/90 fixed"></div>
+      <div className="inset-0 z-10 bg-linear-to-b from-red-950/80 via-black/55 to-red-950/90 fixed"></div>
 
       {/* --- HEADER NAVBAR --- */}
       <header className="fixed top-0 left-0 w-full py-3 px-4 md:px-8 z-50 flex justify-between items-center bg-red-950/40 backdrop-blur-xl border-b border-yellow-500/25 shadow-lg transition-all">
@@ -138,7 +138,7 @@ export default function Home() {
                   className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-yellow-400/70 object-cover shrink-0 shadow-sm"
                 />
               ) : (
-                <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-br from-yellow-400 to-amber-600 text-red-950 flex items-center justify-center rounded-full font-bold shadow-inner shrink-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 bg-linear-to-br from-yellow-400 to-amber-600 text-red-950 flex items-center justify-center rounded-full font-bold shadow-inner shrink-0">
                   <User className="w-4 h-4" />
                 </div>
               )}
@@ -260,22 +260,20 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={() => setLeftTab('tree')}
-                          className={`flex-1 py-1 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                            leftTab === 'tree'
-                              ? 'bg-gradient-to-r from-yellow-400 to-amber-500 text-red-950 shadow-md'
+                          className={`flex-1 py-1 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${leftTab === 'tree'
+                              ? 'bg-linear-to-r from-yellow-400 to-amber-500 text-red-950 shadow-md'
                               : 'text-yellow-200/80 hover:text-white'
-                          }`}
+                            }`}
                         >
                           🎋 Cây Tết 3D
                         </button>
                         <button
                           type="button"
                           onClick={() => setLeftTab('gold_board')}
-                          className={`flex-1 py-1 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                            leftTab === 'gold_board'
-                              ? 'bg-gradient-to-r from-yellow-400 to-amber-500 text-red-950 shadow-md'
+                          className={`flex-1 py-1 px-2.5 rounded-full text-xs font-bold transition-all cursor-pointer ${leftTab === 'gold_board'
+                              ? 'bg-linear-to-r from-yellow-400 to-amber-500 text-red-950 shadow-md'
                               : 'text-yellow-200/80 hover:text-white'
-                          }`}
+                            }`}
                         >
                           📜 Bảng Vàng ({calligraphies.length})
                         </button>
@@ -301,11 +299,11 @@ export default function Home() {
                             <p className="text-xs text-red-100/85 mt-0.5">
                               Lời chúc & chữ lộc đầu xuân
                             </p>
-                            <div className="my-2.5 h-px bg-gradient-to-r from-transparent via-yellow-400/35 to-transparent" />
+                            <div className="my-2.5 h-px bg-linear-to-r from-transparent via-yellow-400/35 to-transparent" />
                           </div>
 
                           {/* DANH SÁCH LỜI CHÚC THƯ HỌA (CHỮ TO RÕ, NỔI BẬT) */}
-                          <div className="flex-1 space-y-2.5 max-h-[220px] overflow-y-auto pr-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                          <div className="flex-1 space-y-2.5 max-h-55 overflow-y-auto pr-0.5 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                             {calligraphies.map((item: any) => (
                               <Link
                                 key={item._id}
@@ -313,10 +311,10 @@ export default function Home() {
                                 className="group block outline-none"
                                 title="Bấm để xem bức thư pháp khai xuân"
                               >
-                                <div className="group relative overflow-hidden rounded-xl border border-yellow-500/25 bg-gradient-to-r from-red-950/70 via-black/50 to-amber-950/60 p-2.5 shadow-sm backdrop-blur-md transition-all duration-200 hover:border-yellow-400/60 hover:bg-red-950/75 hover:-translate-y-0.5 flex items-center gap-3">
+                                <div className="group relative overflow-hidden rounded-xl border border-yellow-500/25 bg-linear-to-r from-red-950/70 via-black/50 to-amber-950/60 p-2.5 shadow-sm backdrop-blur-md transition-all duration-200 hover:border-yellow-400/60 hover:bg-red-950/75 hover:-translate-y-0.5 flex items-center gap-3">
                                   {/* Ô CHỮ THƯ PHÁP TO RÕ, ĐẬM ĐÀ */}
-                                  <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-yellow-400/60 bg-gradient-to-br from-red-800 via-red-900 to-amber-950 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
-                                    <span className="font-serif font-black text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-yellow-300 to-amber-400 drop-shadow">
+                                  <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-yellow-400/60 bg-linear-to-br from-red-800 via-red-900 to-amber-950 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+                                    <span className="font-serif font-black text-xl sm:text-2xl text-transparent bg-clip-text bg-linear-to-b from-yellow-100 via-yellow-300 to-amber-400 drop-shadow">
                                       {item.givenWord}
                                     </span>
                                   </div>
@@ -441,7 +439,7 @@ export default function Home() {
                       className="cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem giới thiệu & lịch sử"
                     >
-                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🧧</div>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Xin Chữ Đầu Năm</h3>
@@ -456,7 +454,7 @@ export default function Home() {
                       className="cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem giới thiệu & lịch sử"
                     >
-                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🌳</div>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Hái Lộc Đầu Xuân</h3>
@@ -471,7 +469,7 @@ export default function Home() {
                       className="cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để vào Vườn Cây Tết"
                     >
-                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🎋</div>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Cây Tết Của Tôi</h3>
@@ -486,7 +484,7 @@ export default function Home() {
                       className="cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem sòng cược"
                     >
-                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-[40%] hover:border-yellow-500/40">
+                      <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🎲</div>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Trò Chơi Dân Gian</h3>

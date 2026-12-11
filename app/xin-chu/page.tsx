@@ -73,7 +73,7 @@ export default function XinChuPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             {/* CONTAINER CHUẨN ĐỒNG BỘ MAX-W-5XL */}
             <div className="relative z-20 max-w-5xl mx-auto">
@@ -112,7 +112,7 @@ export default function XinChuPage() {
                         <div className="animate-in fade-in zoom-in duration-500">
                             <div className="text-center mb-8">
                                 <div className="text-6xl mb-4 animate-bounce">📜</div>
-                                <p className="text-red-200 text-base md:text-lg italic font-handwriting text-2xl">
+                                <p className="text-red-200 text-base md:text-lg italic font-handwriting">
                                     "Mỗi năm hoa đào nở<br />
                                     Lại thấy ông đồ già..."
                                 </p>

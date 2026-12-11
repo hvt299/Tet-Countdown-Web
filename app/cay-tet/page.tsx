@@ -4,20 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  Plus,
-  Sparkles,
-  TreePine,
-  Gift,
-  Share2,
-  Copy,
-  Check,
-  Calendar,
-  Loader2,
-  ExternalLink,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Plus, Sparkles, Copy, Check, Loader2, ExternalLink, X } from 'lucide-react';
 import api from '@/lib/api';
 import { getValidAuthToken, clearAuthData } from '@/utils/auth';
 import { TreeDetail, TreeTheme, ORNAMENT_LABELS, OrnamentType } from '@/types/tree.types';
@@ -121,7 +108,7 @@ export default function MyTetTreesPage() {
       <div className="inset-0 z-[-2] fixed">
         <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
       </div>
-      <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+      <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
       <div className="relative z-20 max-w-5xl mx-auto">
         {/* TOP BAR CHUẨN CÂN ĐỐI */}
@@ -296,7 +283,7 @@ export default function MyTetTreesPage() {
                             {new Date(gift.createdAt).toLocaleDateString('vi-VN')}
                           </span>
                         </div>
-                        <p className="text-xs text-white/80 line-clamp-2 italic font-handwriting text-base">
+                        <p className="text-xs text-white/80 line-clamp-2 italic font-handwriting">
                           "{gift.content}"
                         </p>
                         <p className="text-[11px] text-yellow-200/50 mt-2">

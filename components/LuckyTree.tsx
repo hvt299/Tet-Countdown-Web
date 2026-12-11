@@ -112,7 +112,7 @@ export default function LuckyTree() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             {/* PHÁO GIẤY PHẢI NẰM TRÊN CÙNG */}
             {result && <Confetti width={width} height={height} recycle={false} numberOfPieces={500} className="z-100 fixed top-0 left-0 pointer-events-none" />}
@@ -155,20 +155,41 @@ export default function LuckyTree() {
                 )}
 
                 {/* NỘI DUNG CHÍNH TRONG TET-GLASS */}
-                <div className="tet-glass rounded-3xl p-6 sm:p-8 border border-yellow-500/30 shadow-2xl transition-all duration-300">
-                    <div className="flex flex-col lg:flex-row gap-8 items-stretch w-full">
+                <div className="tet-glass rounded-3xl p-3 sm:p-6 lg:p-8 border border-yellow-500/30 shadow-2xl transition-all duration-300">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-6 lg:gap-8 items-stretch w-full">
                         {/* CỘT TRÁI (Cây Lộc - TỰ ĐỘNG CÂN BẰNG CHIỀU CAO VỚI CỘT PHẢI) */}
-                        <div className="w-full lg:w-7/12 flex flex-col items-center justify-center">
+                        <div className="w-full min-w-0 flex flex-col items-center justify-center">
                             {!isFestivalTime ? (
-                                <div className="w-full h-full min-h-[380px] flex flex-col items-center justify-center p-6 sm:p-10 bg-red-950/60 border border-yellow-500/30 rounded-2xl text-center shadow-inner">
+                                <div className="w-full h-full min-h-95 flex flex-col items-center justify-center p-6 sm:p-10 bg-red-950/60 border border-yellow-500/30 rounded-2xl text-center shadow-inner">
                                     <div className="text-5xl mb-4 opacity-70 animate-pulse">🔒</div>
                                     <h3 className="text-2xl font-bold text-yellow-300 mb-3 font-serif">Chưa đến giờ khai lộc</h3>
-                                    <p className="text-red-200/90 text-sm sm:text-base mb-6 leading-relaxed max-w-md">
-                                        Hội hái lộc chỉ diễn ra vào đúng <strong className="text-yellow-400 font-bold">3 ngày Tết (Mùng 1, 2, 3 Âm lịch)</strong>.<br />
-                                        Quý khách vui lòng xem lại <strong className="text-yellow-400 font-bold">Lịch sử hái lộc</strong> ở góc trên nhé!
+                                    <p className="w-full text-red-200/90 text-sm sm:text-base mb-6 leading-7 max-w-md mx-auto wrap-break-words">
+                                        Hội hái lộc chỉ diễn ra vào đúng{' '}
+                                        <strong className="text-yellow-400 font-bold">
+                                            3 ngày Tết (Mùng 1, 2, 3 Âm lịch)
+                                        </strong>.
+                                        Quý khách vui lòng xem lại{' '}
+                                        <strong className="text-yellow-400 font-bold">
+                                            Lịch sử hái lộc
+                                        </strong>{' '}
+                                        ở góc trên nhé!
                                     </p>
-                                    <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-900/60 border border-red-500/40 rounded-full text-yellow-300 text-xs sm:text-sm shadow-md">
-                                        ✨ <strong className="font-bold">Đặc biệt:</strong> Khung giờ Giao Thừa (00:00 - 00:59 Mùng 1) có tỷ lệ rớt siêu lộc khủng!
+                                    <div className="w-full max-w-md mt-2 rounded-2xl border border-yellow-400/30 bg-linear-to-r from-yellow-950/70 via-red-900/70 to-red-950/70 p-3 sm:p-4 shadow-lg">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="w-8 h-8 shrink-0 rounded-xl bg-yellow-400/15 border border-yellow-400/30 flex items-center justify-center">
+                                                <Sparkles size={17} className="text-yellow-300" />
+                                            </div>
+
+                                            <span className="text-yellow-300 text-xs sm:text-sm font-bold uppercase tracking-wider">
+                                                Đặc biệt · Giao Thừa
+                                            </span>
+                                        </div>
+                                        <p className="text-yellow-100 text-sm font-semibold leading-relaxed">
+                                            Khung giờ vàng: 00:00 – 00:59 Mùng 1
+                                        </p>
+                                        <p className="text-red-100/80 text-xs mt-1 leading-relaxed">
+                                            ✨ Cơ hội nhận Siêu Lộc với tỷ lệ may mắn tăng gấp đôi!
+                                        </p>
                                     </div>
                                 </div>
                             ) : (
@@ -200,33 +221,33 @@ export default function LuckyTree() {
                         </div>
 
                         {/* CỘT PHẢI (Bảng Tỷ lệ & Ý nghĩa) */}
-                        <div className="w-full lg:w-5/12 flex flex-col gap-6">
+                        <div className="w-full min-w-0 flex flex-col gap-6">
                             {/* --- BẢNG TỶ LỆ RƠI LỘC --- */}
                             <div className="bg-red-950/60 border border-yellow-500/30 rounded-2xl p-5 shadow-inner">
                                 <h3 className="text-yellow-300 font-bold mb-4 flex items-center gap-2 border-b border-yellow-500/20 pb-2 font-serif">
                                     <Gift size={20} className="text-yellow-400" /> Tỷ Lệ Rơi Lộc Hiện Tại
                                 </h3>
 
-                                <div className="flex flex-col sm:flex-row gap-4">
+                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                                     {/* Ngày Thường */}
-                                    <div className={`flex-1 rounded-xl p-4 transition-all duration-300 border-2 ${!isGiaoThua ? 'bg-green-950/40 border-green-500/60 shadow-[0_0_15px_rgba(34,197,94,0.3)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
+                                    <div className={`min-w-0 rounded-xl p-4 transition-all duration-300 border-2 ${!isGiaoThua ? 'bg-green-950/40 border-green-500/60 shadow-[0_0_15px_rgba(34,197,94,0.3)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
                                         <h4 className={`font-bold text-xs uppercase mb-3 ${!isGiaoThua ? 'text-green-300' : 'text-gray-400'}`}>Ngày Thường {!isGiaoThua && '(Đang áp dụng)'}</h4>
                                         <ul className="text-xs space-y-2 text-red-100/90">
-                                            <li className="flex justify-between"><span>🌱 Nhỏ (68, 88)</span> <strong className="text-white">50%</strong></li>
-                                            <li className="flex justify-between"><span>🌿 Vừa (168, 288)</span> <strong className="text-white">30%</strong></li>
-                                            <li className="flex justify-between"><span>🌳 Lớn (888, 999)</span> <strong className="text-white">15%</strong></li>
-                                            <li className="flex justify-between"><span>✨ Siêu Lộc</span> <strong className="text-yellow-300">5%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0"><span className="min-w-0 flex-1 wrap-break-words">🌱 Nhỏ (68, 88)</span> <strong className="shrink-0 whitespace-nowrap text-white">50%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0"><span className="min-w-0 flex-1 wrap-break-words">🌿 Vừa (168, 288)</span> <strong className="shrink-0 whitespace-nowrap text-white">30%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0"><span className="min-w-0 flex-1 wrap-break-words">🌳 Lớn (888, 999)</span> <strong className="shrink-0 whitespace-nowrap text-white">15%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0 text-yellow-300"><span className="min-w-0 flex-1 wrap-break-words">✨ Siêu Lộc</span> <strong className="shrink-0 whitespace-nowrap text-yellow-300 animate-pulse">5%</strong></li>
                                         </ul>
                                     </div>
 
                                     {/* Giao Thừa */}
-                                    <div className={`flex-1 rounded-xl p-4 transition-all duration-300 border-2 ${isGiaoThua ? 'bg-yellow-950/40 border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
-                                        <h4 className={`font-bold text-xs uppercase mb-3 flex items-center gap-2 ${isGiaoThua ? 'text-yellow-300' : 'text-gray-400'}`}>Giao Thừa 🎇 {isGiaoThua && '(Đang áp dụng)'}</h4>
+                                    <div className={`min-w-0 rounded-xl p-4 transition-all duration-300 border-2 ${isGiaoThua ? 'bg-yellow-950/40 border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)] scale-100' : 'bg-black/30 border-gray-700 opacity-50 scale-95'}`}>
+                                        <h4 className={`font-bold text-xs uppercase mb-3 flex flex-wrap items-center gap-2 leading-relaxed ${isGiaoThua ? 'text-yellow-300' : 'text-gray-400'}`}>Giao Thừa 🎇 {isGiaoThua && '(Đang áp dụng)'}</h4>
                                         <ul className="text-xs space-y-2 text-red-100/90">
-                                            <li className="flex justify-between"><span>🌱 Nhỏ (68, 88)</span> <strong className="text-white">40%</strong></li>
-                                            <li className="flex justify-between"><span>🌿 Vừa (168, 288)</span> <strong className="text-white">30%</strong></li>
-                                            <li className="flex justify-between"><span>🌳 Lớn (888, 999)</span> <strong className="text-white">20%</strong></li>
-                                            <li className="flex justify-between text-yellow-300"><span>✨ Siêu Lộc</span> <strong className="text-yellow-400 animate-pulse">10%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0"><span className="min-w-0 flex-1 wrap-break-words">🌱 Nhỏ (68, 88)</span> <strong className="shrink-0 whitespace-nowrap text-white">40%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0"><span className="min-w-0 flex-1 wrap-break-words">🌿 Vừa (168, 288)</span> <strong className="shrink-0 whitespace-nowrap text-white">30%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0"><span className="min-w-0 flex-1 wrap-break-words">🌳 Lớn (888, 999)</span> <strong className="shrink-0 whitespace-nowrap text-white">20%</strong></li>
+                                            <li className="flex items-center justify-between gap-2 min-w-0 text-yellow-300"><span className="min-w-0 flex-1 wrap-break-words">✨ Siêu Lộc</span> <strong className="shrink-0 whitespace-nowrap text-yellow-400 animate-pulse">10%</strong></li>
                                         </ul>
                                     </div>
                                 </div>
@@ -237,15 +258,15 @@ export default function LuckyTree() {
                                 <h3 className="text-yellow-300 font-bold mb-4 flex items-center gap-2 border-b border-yellow-500/20 pb-2 font-serif">
                                     <Info size={20} className="text-yellow-400" /> Ý Nghĩa Con Số Lộc
                                 </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-xs sm:text-sm text-red-100/90">
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">68:</span> <span>Lộc Phát</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">88:</span> <span>Phát Phát</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">168:</span> <span>Mãi Lộc</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">288:</span> <span>Mãi Phát</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">888:</span> <span>Phát Phát Phát</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">999:</span> <span>Vĩnh Cửu trường tồn</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">1000:</span> <span>Khởi đầu rực rỡ</span></div>
-                                    <div className="flex gap-2"><span className="w-10 font-bold text-yellow-300 text-right">{currentYear}:</span> <span>Năm mới thăng hoa</span></div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3 text-xs sm:text-sm text-red-100/90">
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">68:</span> <span className="min-w-0 flex-1 wrap-break-words">Lộc Phát</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">88:</span> <span className="min-w-0 flex-1 wrap-break-words">Phát Phát</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">168:</span> <span className="min-w-0 flex-1 wrap-break-words">Mãi Lộc</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">288:</span> <span className="min-w-0 flex-1 wrap-break-words">Mãi Phát</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">888:</span> <span className="min-w-0 flex-1 wrap-break-words">Phát Phát Phát</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">999:</span> <span className="min-w-0 flex-1 wrap-break-words">Vĩnh Cửu trường tồn</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">1000:</span> <span className="min-w-0 flex-1 wrap-break-words">Khởi đầu rực rỡ</span></div>
+                                    <div className="flex min-w-0 items-start gap-2"><span className="w-10 shrink-0 text-right font-bold text-yellow-300">{currentYear}:</span> <span className="min-w-0 flex-1 wrap-break-words">Năm mới thăng hoa</span></div>
                                 </div>
                             </div>
                         </div>

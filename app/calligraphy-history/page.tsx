@@ -53,7 +53,7 @@ export default function CalligraphyHistoryPage() {
             <div className="inset-0 z-[-2] fixed">
                 <Image src="/images/bg-tet.png" alt="Tet Background" fill className="object-cover object-center" priority />
             </div>
-            <div className="inset-0 z-10 bg-gradient-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
+            <div className="inset-0 z-10 bg-linear-to-b from-red-950/85 via-black/60 to-red-950/90 fixed"></div>
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI */}
@@ -102,7 +102,7 @@ export default function CalligraphyHistoryPage() {
                             <div key={item._id} className="tet-glass-gold rounded-3xl p-6 shadow-xl hover:border-yellow-300 transition-all flex flex-col justify-between">
                                 <div>
                                     <div className="text-center mb-4 border-b border-yellow-500/20 pb-4">
-                                        <div className="w-20 h-20 mx-auto bg-gradient-to-br from-red-600 via-amber-600 to-yellow-600 text-yellow-200 rounded-2xl flex items-center justify-center text-4xl font-serif font-bold border-2 border-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.3)] mb-3">
+                                        <div className="w-20 h-20 mx-auto bg-linear-to-br from-red-600 via-amber-600 to-yellow-600 text-yellow-200 rounded-2xl flex items-center justify-center text-4xl font-serif font-bold border-2 border-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.3)] mb-3">
                                             {item.givenWord}
                                         </div>
                                         <h3 className="text-yellow-300 font-bold uppercase tracking-widest text-base">{item.vietnameseMeaning}</h3>

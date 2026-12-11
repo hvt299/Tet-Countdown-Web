@@ -190,7 +190,7 @@ export default function TetCelebration({ lunarYearName }: TetCelebrationProps) {
       />
 
       {/* HUY HIỆU THỜI KHẮC THIÊNG LIÊNG */}
-      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-yellow-400/40 bg-gradient-to-r from-red-950/90 via-red-900/90 to-amber-950/90 px-4 py-1.5 shadow-[0_0_25px_rgba(234,179,8,0.25)] backdrop-blur-md">
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-yellow-400/40 bg-linear-to-r from-red-950/90 via-red-900/90 to-amber-950/90 px-4 py-1.5 shadow-[0_0_25px_rgba(234,179,8,0.25)] backdrop-blur-md">
         <Sparkles className="h-4 w-4 animate-spin text-yellow-300" style={{ animationDuration: '6s' }} />
         <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-yellow-200">
           Thời Khắc Thiêng Liêng • Khai Xuân Đón Lộc
@@ -199,9 +199,9 @@ export default function TetCelebration({ lunarYearName }: TetCelebrationProps) {
       </div>
 
       {/* TIÊU ĐỀ LỘNG LẪY */}
-      <h1 className="mb-2 font-serif text-3xl font-black uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-yellow-300 to-amber-500 drop-shadow-[0_4px_16px_rgba(234,179,8,0.45)] sm:text-5xl md:text-6xl">
+      <h1 className="mb-2 font-serif text-3xl font-black uppercase tracking-wide text-transparent bg-clip-text bg-linear-to-b from-yellow-100 via-yellow-300 to-amber-500 drop-shadow-[0_4px_16px_rgba(234,179,8,0.45)] sm:text-5xl md:text-6xl">
         Chúc Mừng
-        <span className="block mt-1 bg-gradient-to-b from-yellow-200 via-amber-300 to-yellow-600 bg-clip-text text-transparent">
+        <span className="block mt-1 bg-linear-to-b from-yellow-200 via-amber-300 to-yellow-600 bg-clip-text text-transparent">
           Năm Mới
         </span>
       </h1>
@@ -224,7 +224,7 @@ export default function TetCelebration({ lunarYearName }: TetCelebrationProps) {
           type="button"
           onClick={handleManualFire}
           disabled={!canFire}
-          className="group relative inline-flex items-center gap-2 rounded-full border border-yellow-300/70 bg-gradient-to-r from-yellow-500 via-yellow-400 to-amber-500 px-6 py-2.5 text-xs sm:text-sm font-bold text-red-950 shadow-[0_0_20px_rgba(234,179,8,0.35)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_30px_rgba(234,179,8,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 active:scale-95 disabled:opacity-70 cursor-pointer"
+          className="group relative inline-flex items-center gap-2 rounded-full border border-yellow-300/70 bg-linear-to-r from-yellow-500 via-yellow-400 to-amber-500 px-6 py-2.5 text-xs sm:text-sm font-bold text-red-950 shadow-[0_0_20px_rgba(234,179,8,0.35)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_30px_rgba(234,179,8,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 active:scale-95 disabled:opacity-70 cursor-pointer"
         >
           <Flame className="h-4 w-4 text-red-700 group-hover:animate-bounce" />
           <span>Khai Pháo Đầu Xuân</span>
