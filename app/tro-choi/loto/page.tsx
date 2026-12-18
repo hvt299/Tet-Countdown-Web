@@ -156,7 +156,7 @@ export default function LotoPage() {
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI VỚI PHẦN TỬ GIẢ LẬP ĐỐI TRỌNG */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                <div className="festival-toolbar flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
                     {/* BÊN TRÁI: Nút quay lại + phần tử giả lập vô hình để cân bằng với 3 phần tử bên phải */}
                     <div className="flex-1 basis-0 flex items-center justify-start gap-2">
                         <Link

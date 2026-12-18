@@ -46,7 +46,7 @@ export default function BauCuaHistoryPage() {
 
             <div className="relative z-20 w-full max-w-5xl mx-auto">
                 {/* TOP BAR CHUẨN CÂN ĐỐI */}
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+                <div className="festival-toolbar flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
                     <div className="flex-1 basis-0 flex items-center justify-start">
                         <Link
                             href="/tro-choi/bau-cua"
