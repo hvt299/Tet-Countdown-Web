@@ -29,7 +29,7 @@ export default function GamesHubPage() {
       {/* CONTAINER CHUẨN MAX-W-5XL */}
       <div className="relative z-20 max-w-5xl mx-auto">
         {/* TOP BAR CHUẨN /CAY-TET */}
-        <div className="flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
+        <div className="festival-toolbar flex items-center justify-between mb-8 pb-4 border-b border-yellow-500/20">
           <Link
             href="/"
             className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-300 hover:text-yellow-100 transition-colors bg-black/30 px-4 py-2 rounded-full border border-yellow-500/30 backdrop-blur-md"

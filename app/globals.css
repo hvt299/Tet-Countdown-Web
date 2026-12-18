@@ -117,3 +117,59 @@ body {
 .animate-bounce-slow {
   animation: bounceSlow 3s ease-in-out infinite;
 }
+
+/* Shared by the home activities and the compact audio player. */
+.festival-trim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.festival-trim::before, .festival-trim::after {
+  content: "";
+  position: absolute;
+  scale: var(--trim-size, 1);
+}
+
+.festival-trim::before {
+  top: -10px;
+  right: -6px;
+  width: 35px;
+  height: 28px;
+  background: url('/images/mai-blossom.png') right top / 24px auto no-repeat,
+              url('/images/dao-blossom.png') left bottom / 15px auto no-repeat;
+  filter: drop-shadow(0 2px 2px #35061488);
+}
+.festival-trim::after {
+  bottom: -5px;
+  left: -5px;
+  width: 17px;
+  height: 17px;
+  background: url('/images/dao-blossom.png') center / contain no-repeat;
+}
+.festival-trim[data-variant="1"]::before { rotate: 28deg; right: 4%; }
+.festival-trim[data-variant="2"]::before { background-image: url('/images/dao-blossom.png'), url('/images/mai-blossom.png'); }
+.festival-trim[data-variant="3"]::before { rotate: -35deg; top: -6px; }
+.festival-trim:is([data-variant="1"],[data-variant="3"])::after { background-image: url('/images/mai-blossom.png'); left: 8%; }
+.festival-player {
+  background: linear-gradient(135deg, #450a0aeb, #1a0404ed);
+  border-color: rgb(250 204 21 / 32%);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 6px 20px #0004, inset 0 1px #ffffff12;
+}
+@media (max-width: 375px) {
+  header:has(.festival-account) a[href="/"] span { display: none; }
+}
+.festival-gutter { padding-inline: clamp(.75rem, 2.5vw, 2rem); }
+@media (max-width: 420px) {
+  .festival-account a[href="/profile"] span { display: none; }
+  .festival-account { gap: .25rem; }
+}
+
+@media (max-width: 1023px) {
+  .festival-toolbar { flex-wrap: wrap; gap: .65rem; }
+  .festival-toolbar > div { flex-basis: auto; min-width: 0; flex-wrap: wrap; }
+  .festival-toolbar > div:has(> h1), .festival-toolbar > h1 { order: -1; width: 100%; justify-content: center; text-align: center; }
+  .festival-toolbar > :empty, .festival-toolbar .invisible { display: none; }
+  .festival-toolbar :is(a,button) { border-radius: .65rem; }
+}
