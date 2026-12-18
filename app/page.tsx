@@ -1,11 +1,14 @@
 'use client';
 
+import FestivalTrim from '@/components/FestivalTrim'
+import { Minimize2, Maximize2 } from 'lucide-react'
+import HeaderBrand from '@/components/HeaderBrand'
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import TetCountdown from '@/components/TetCountdown';
 import TetTreeFlipCard from '@/components/TetTreeFlipCard';
-import { X, Sparkles, LogOut, Settings, Coins, Snowflake, User, ArrowRight } from 'lucide-react';
+import { X, Sparkles, LogOut, Settings, Coins, User, ArrowRight } from 'lucide-react';
 import { checkTetState, formatCoins } from '@/utils/tetHelper';
 import api from '@/lib/api';
 import { getValidAuthToken, clearAuthData } from '@/utils/auth';
@@ -22,6 +25,7 @@ export default function Home() {
   const [calligraphies, setCalligraphies] = useState<any[]>([]);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
+  const [simpleView, setSimpleView] = useState(false)
   const [showPopup, setShowPopup] = useState(false);
   const [isFestivalTime, setIsFestivalTime] = useState(false);
   const [lunarYearName, setLunarYearName] = useState('');
@@ -100,7 +104,6 @@ export default function Home() {
 
   const displayName = userInfo?.fullName || userInfo?.username || 'Bạn';
   const userCoins = userInfo?.coins ?? 0;
-  const userSnowflakes = userInfo?.snowflakes ?? 0;
 
   return (
     <main className="relative min-h-screen flex flex-col items-center justify-between overflow-x-hidden font-sans selection:bg-yellow-400 selection:text-red-950">
@@ -111,19 +114,24 @@ export default function Home() {
       <div className="inset-0 z-10 bg-linear-to-b from-red-950/80 via-black/55 to-red-950/90 fixed"></div>
 
       {/* --- HEADER NAVBAR --- */}
-      <header className="fixed top-0 left-0 w-full py-3 px-4 md:px-8 z-50 flex justify-between items-center bg-red-950/40 backdrop-blur-xl border-b border-yellow-500/25 shadow-lg transition-all">
+      <header className="fixed top-0 left-0 festival-gutter w-full py-3 z-50 flex justify-between items-center bg-red-950/40 backdrop-blur-xl border-b border-yellow-500/25 shadow-lg transition-all">
         {/* LOGO */}
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-xl md:text-2xl font-bold tet-gold-text font-serif drop-shadow-md hover:scale-105 transition-transform"
-        >
-          <Sparkles className="w-6 h-6 text-yellow-400 shrink-0 animate-pulse" />
-          <span className="hidden sm:inline">Tết Countdown</span>
-        </Link>
+        <HeaderBrand />
 
         {/* USER INFO & ASSETS: HOÁN ĐỔI COIN Ở GIỮA TÊN + AVATAR VÀ ĐĂNG XUẤT */}
         {isLoggedIn ? (
-          <div className="flex items-center gap-1.5 sm:gap-2.5 bg-black/40 backdrop-blur-md pl-1.5 pr-2 py-1 rounded-full border border-yellow-500/30 shadow-xl">
+          <div className="flex items-center festival-account gap-1.5 sm:gap-2.5 bg-black/40 backdrop-blur-md pl-1.5 pr-2 py-1 rounded-xl border border-yellow-500/30 shadow-xl">
+              <button
+                type="button"
+                className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg text-xs text-yellow-200 hover:bg-yellow-300/15 lg:px-2"
+                aria-pressed={simpleView}
+                aria-label="Giao diện đơn giản"
+                title={simpleView ? 'Hiện lại các hoạt động' : 'Chỉ xem đếm ngược'}
+                onClick={() => setSimpleView(value => !value)}
+              >
+                {simpleView ? <Maximize2 size={16} /> : <Minimize2 size={16} />}
+                <span className="hidden lg:inline">{simpleView ? 'Hiện hoạt động' : 'Chỉ đếm ngược'}</span>
+              </button>
             {/* 1. AVATAR + TÊN (BẤM VÀO ĐỂ VÀO PROFILE) */}
             <Link
               href="/profile"
@@ -152,7 +160,7 @@ export default function Home() {
 
             <div className="h-5 w-px bg-yellow-400/20 shrink-0"></div>
 
-            {/* 2. COIN + SNOWFLAKE (Ở GIỮA) */}
+            {/* 2. XU LỘC (Ở GIỮA) */}
             <div className="flex items-center gap-1.5">
               {/* XU LỘC */}
               <div
@@ -165,16 +173,6 @@ export default function Home() {
                 <span className="text-xs shrink-0">🪙</span>
               </div>
 
-              {/* BÔNG TUYẾT (ĐỒNG BỘ TỪ MONGODB) */}
-              <div
-                className="hidden xs:flex items-center gap-1 bg-sky-500/15 px-2.5 py-1 rounded-full border border-sky-400/40 shrink-0"
-                title={`${userSnowflakes.toLocaleString('vi-VN')} Bông Tuyết`}
-              >
-                <span className="text-sky-300 font-bold text-xs sm:text-sm">
-                  {userSnowflakes >= 1000 ? `${(userSnowflakes / 1000).toFixed(1)}k` : userSnowflakes}
-                </span>
-                <Snowflake className="h-3.5 w-3.5 text-sky-300 shrink-0" />
-              </div>
             </div>
 
             <div className="h-5 w-px bg-yellow-400/20 shrink-0"></div>
@@ -240,7 +238,7 @@ export default function Home() {
       )}
 
       {/* --- NỘI DUNG CHÍNH --- */}
-      <div className="relative z-20 w-full max-w-7xl px-4 grow flex flex-col justify-center pt-24 pb-12">
+      <div className="relative z-20 w-full festival-gutter grow flex flex-col justify-center pt-24 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center w-full">
           {/* CỘT GIỮA: COUNTDOWN ĐƯỢC THIẾT KẾ VỪA VẶN, VỪA MẮT */}
           <div className="lg:col-span-6 lg:col-start-4 order-1 lg:order-2 flex flex-col items-center justify-center w-full">
@@ -248,7 +246,7 @@ export default function Home() {
           </div>
 
           {/* CỘT TRÁI & PHẢI HIỂN THỊ KHI ĐĂNG NHẬP HOẶC KHI ĐANG XEM PREVIEW */}
-          {(isLoggedIn || isPreview) && (
+          {!simpleView && (isLoggedIn || isPreview) && (
             <>
               {isFestivalTime ? (
                 <>
@@ -360,53 +358,57 @@ export default function Home() {
                   {/* CỘT PHẢI: 4 CHỨC NĂNG ĐỒNG BỘ (KHÔNG BADGE DƯ THỪA) */}
                   <div className="lg:col-span-3 lg:col-start-10 order-2 lg:order-3 w-full flex flex-col gap-3">
                     {/* 1. XIN CHỮ */}
-                    <Link href="/xin-chu" className="group block outline-none">
+                    <Link href="/xin-chu" className="relative group block outline-none">
+                      <FestivalTrim />
                       <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
                         <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
                           🧧
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Xin Chữ Đầu Năm</h3>
-                          <p className="text-xs text-red-100/80 mt-0.5">Ông Đồ AI tặng chữ</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-300 font-serif">Xin Chữ Đầu Năm</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/85">Ông Đồ AI tặng chữ</p>
                         </div>
                       </div>
                     </Link>
 
                     {/* 2. HÁI LỘC: EMOJI CÂY 🌳 */}
-                    <Link href="/hai-loc" className="group block outline-none">
+                    <Link href="/hai-loc" className="relative group block outline-none">
+                      <FestivalTrim />
                       <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
                         <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
                           🌳
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Hái Lộc Đầu Xuân</h3>
-                          <p className="text-xs text-red-100/80 mt-0.5">Rút quẻ rước tài lộc</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-300 font-serif">Hái Lộc Đầu Xuân</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/85">Rút quẻ rước tài lộc</p>
                         </div>
                       </div>
                     </Link>
 
                     {/* 3. CÂY TẾT CỦA TÔI */}
-                    <Link href="/cay-tet" className="group block outline-none">
+                    <Link href="/cay-tet" className="relative group block outline-none">
+                      <FestivalTrim />
                       <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
                         <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
                           🎋
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Cây Tết Của Tôi</h3>
-                          <p className="text-xs text-red-100/80 mt-0.5">Treo lì xì & gửi lời chúc</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-300 font-serif">Cây Tết Của Tôi</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/85">Treo lì xì & gửi lời chúc</p>
                         </div>
                       </div>
                     </Link>
 
                     {/* 4. TRÒ CHƠI DÂN GIAN */}
-                    <Link href="/tro-choi" className="group block outline-none">
+                    <Link href="/tro-choi" className="relative group block outline-none">
+                      <FestivalTrim />
                       <div className="tet-glass-gold rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-yellow-300">
                         <div className="text-3xl group-hover:scale-110 transition-transform shrink-0">
                           🎲
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-300 font-serif">Trò Chơi Dân Gian</h3>
-                          <p className="text-xs text-red-100/80 mt-0.5">Bầu cua, Lô tô</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-300 font-serif">Trò Chơi Dân Gian</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/85">Bầu cua, Lô tô</p>
                         </div>
                       </div>
                     </Link>
@@ -436,14 +438,15 @@ export default function Home() {
                     {/* 1. XIN CHỮ */}
                     <Link
                       href="/xin-chu"
-                      className="cursor-not-allowed group block outline-none"
+                      className="relative cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem giới thiệu & lịch sử"
                     >
+                      <FestivalTrim />
                       <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🧧</div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Xin Chữ Đầu Năm</h3>
-                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-400/80 font-serif">Xin Chữ Đầu Năm</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/80">Chưa mở hội</p>
                         </div>
                       </div>
                     </Link>
@@ -451,14 +454,15 @@ export default function Home() {
                     {/* 2. HÁI LỘC: EMOJI CÂY 🌳 */}
                     <Link
                       href="/hai-loc"
-                      className="cursor-not-allowed group block outline-none"
+                      className="relative cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem giới thiệu & lịch sử"
                     >
+                      <FestivalTrim />
                       <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🌳</div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Hái Lộc Đầu Xuân</h3>
-                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-400/80 font-serif">Hái Lộc Đầu Xuân</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/80">Chưa mở hội</p>
                         </div>
                       </div>
                     </Link>
@@ -466,14 +470,15 @@ export default function Home() {
                     {/* 3. CÂY TẾT CỦA TÔI */}
                     <Link
                       href="/cay-tet"
-                      className="cursor-not-allowed group block outline-none"
+                      className="relative cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để vào Vườn Cây Tết"
                     >
+                      <FestivalTrim />
                       <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🎋</div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Cây Tết Của Tôi</h3>
-                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-400/80 font-serif">Cây Tết Của Tôi</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/80">Chưa mở hội</p>
                         </div>
                       </div>
                     </Link>
@@ -481,14 +486,15 @@ export default function Home() {
                     {/* 4. TRÒ CHƠI DÂN GIAN */}
                     <Link
                       href="/tro-choi"
-                      className="cursor-not-allowed group block outline-none"
+                      className="relative cursor-not-allowed group block outline-none"
                       title="Chưa mở hội (Khai hội lúc Giao Thừa) - Nhấp để xem sòng cược"
                     >
+                      <FestivalTrim />
                       <div className="tet-glass rounded-2xl p-3.5 flex items-center gap-3.5 opacity-60 grayscale cursor-not-allowed transition-all duration-300 hover:opacity-85 hover:grayscale-40 hover:border-yellow-500/40">
                         <div className="text-3xl shrink-0 group-hover:scale-105 transition-transform">🎲</div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm sm:text-base font-bold text-yellow-400/80 font-serif">Trò Chơi Dân Gian</h3>
-                          <p className="text-xs text-red-200/60 mt-0.5">Chưa mở hội</p>
+                          <h3 className="text-base leading-snug font-semibold text-yellow-400/80 font-serif">Trò Chơi Dân Gian</h3>
+                          <p className="mt-1 text-[13px] leading-relaxed text-red-100/80">Chưa mở hội</p>
                         </div>
                       </div>
                     </Link>
