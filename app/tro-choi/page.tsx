@@ -14,8 +14,25 @@ export default function GamesHubPage() {
 
   useEffect(() => {
     setMounted(true);
-    const { isTet } = checkTetState();
-    setIsFestivalTime(isTet);
+
+    const syncFestivalState = () => {
+      const { isTet } = checkTetState();
+      setIsFestivalTime(isTet);
+    };
+
+    syncFestivalState();
+    const timer = window.setInterval(syncFestivalState, 1000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncFestivalState();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   return (
