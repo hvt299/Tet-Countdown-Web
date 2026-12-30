@@ -5,7 +5,7 @@ import { Minimize2, Maximize2 } from 'lucide-react'
 import HeaderBrand from '@/components/HeaderBrand'
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import TetCountdown from '@/components/TetCountdown';
 import TetTreeFlipCard from '@/components/TetTreeFlipCard';
 import { X, Sparkles, LogOut, Settings, Coins, User, ArrowRight } from 'lucide-react';
@@ -32,6 +32,21 @@ export default function Home() {
   const [isPreview, setIsPreview] = useState(false);
   const [leftTab, setLeftTab] = useState<'tree' | 'gold_board'>('tree');
 
+  const syncTetState = useCallback(() => {
+    const currentState = checkTetState();
+    setLunarYearName(currentState.lunarYearName);
+    setIsFestivalTime(currentState.isTet);
+
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search).get('preview');
+      if (p === 'tet' || p === 'countdown') {
+        setIsPreview(true);
+      }
+    }
+
+    return currentState;
+  }, []);
+
   useEffect(() => {
     let preview: string | null = null;
     if (typeof window !== 'undefined') {
@@ -39,46 +54,24 @@ export default function Home() {
       const p = params.get('preview');
       if (p === 'tet' || p === 'countdown') {
         preview = p;
-        setIsPreview(true);
       }
     }
 
-    const currentState = checkTetState();
-    setLunarYearName(currentState.lunarYearName);
+    syncTetState();
 
-    const now = new Date().getTime();
-    const tetTime = currentState.targetDate;
-    const endOfMung10 = tetTime + 10 * 24 * 60 * 60 * 1000;
-
-    let isFestival = now >= tetTime && now <= endOfMung10;
-    if (preview === 'tet') {
-      isFestival = true;
-    } else if (preview === 'countdown') {
-      isFestival = false;
-    }
-
-    setIsFestivalTime(isFestival);
-
-    const fetchRecentCalligraphies = async () => {
-      try {
-        const response = await api.get('/calligraphy/recent');
-        const filteredData = Array.isArray(response.data)
-          ? response.data.filter((item: any) => {
-            const itemTime = new Date(item.createdAt).getTime();
-            return itemTime >= tetTime && itemTime <= endOfMung10;
-          })
-          : [];
-        setCalligraphies(filteredData.slice(0, 10));
-      } catch (error) {
-        console.error('Lỗi lấy Bảng vàng:', error);
+    const stateTimer = window.setInterval(syncTetState, 500);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncTetState();
       }
     };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const token = getValidAuthToken();
+    let popupTimer: number | undefined;
 
     if (token) {
       setIsLoggedIn(true);
-      fetchRecentCalligraphies();
 
       api
         .get('/users/profile')
@@ -88,12 +81,42 @@ export default function Home() {
         .catch((err) => console.error('Lỗi lấy profile:', err));
     } else {
       setIsLoggedIn(false);
-      const timer = setTimeout(() => {
+      popupTimer = window.setTimeout(() => {
         if (!preview) setShowPopup(true);
       }, 1200);
-      return () => clearTimeout(timer);
     }
-  }, []);
+
+    return () => {
+      window.clearInterval(stateTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (popupTimer !== undefined) {
+        window.clearTimeout(popupTimer);
+      }
+    };
+  }, [syncTetState]);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    const currentState = checkTetState();
+    const tetTime = currentState.targetDate;
+    const endOfMung10 = tetTime + 10 * 24 * 60 * 60 * 1000;
+
+    api
+      .get('/calligraphy/recent')
+      .then((response) => {
+        const filteredData = Array.isArray(response.data)
+          ? response.data.filter((item: any) => {
+            const itemTime = new Date(item.createdAt).getTime();
+            return itemTime >= tetTime && itemTime <= endOfMung10;
+          })
+          : [];
+        setCalligraphies(filteredData.slice(0, 10));
+      })
+      .catch((error) => {
+        console.error('Lỗi lấy Bảng vàng:', error);
+      });
+  }, [isLoggedIn, isFestivalTime]);
 
   const handleLogout = () => {
     clearAuthData();
@@ -242,7 +265,7 @@ export default function Home() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center w-full">
           {/* CỘT GIỮA: COUNTDOWN ĐƯỢC THIẾT KẾ VỪA VẶN, VỪA MẮT */}
           <div className="lg:col-span-6 lg:col-start-4 order-1 lg:order-2 flex flex-col items-center justify-center w-full">
-            <TetCountdown />
+            <TetCountdown onTetArrived={syncTetState} />
           </div>
 
           {/* CỘT TRÁI & PHẢI HIỂN THỊ KHI ĐĂNG NHẬP HOẶC KHI ĐANG XEM PREVIEW */}

@@ -1,41 +1,60 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useWindowSize } from 'react-use';
 import { checkTetState, TetState } from '@/utils/tetHelper';
 import TetCelebration from '@/components/TetCelebration';
 import { Sparkles, Clock } from 'lucide-react';
 
-export default function TetCountdown() {
+interface TetCountdownProps {
+  onTetArrived?: () => void;
+}
+
+export default function TetCountdown({ onTetArrived }: TetCountdownProps) {
   const { width } = useWindowSize();
   const [tetState, setTetState] = useState<TetState | null>(null);
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [isClient, setIsClient] = useState(false);
+  const hasNotifiedRef = useRef(false);
+  const onTetArrivedRef = useRef(onTetArrived);
+
+  useEffect(() => {
+    onTetArrivedRef.current = onTetArrived;
+  }, [onTetArrived]);
 
   useEffect(() => {
     setIsClient(true);
-    setTetState(checkTetState());
 
-    const interval = setInterval(() => {
+    const updateCountdown = () => {
       const currentState = checkTetState();
       setTetState(currentState);
 
-      if (!currentState.isTet) {
-        const now = new Date().getTime();
-        const distance = currentState.targetDate - now;
-
-        if (distance > 0) {
-          setTimeLeft({
-            days: Math.floor(distance / (1000 * 60 * 60 * 24)),
-            hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-            minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
-            seconds: Math.floor((distance % (1000 * 60)) / 1000),
-          });
-        } else {
-          setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      if (currentState.isTet) {
+        if (!hasNotifiedRef.current) {
+          hasNotifiedRef.current = true;
+          onTetArrivedRef.current?.();
         }
+        return;
       }
-    }, 1000);
+
+      hasNotifiedRef.current = false;
+      const now = Date.now();
+      const distance = currentState.targetDate - now;
+
+      if (distance > 0) {
+        setTimeLeft({
+          days: Math.floor(distance / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((distance % (1000 * 60)) / 1000),
+        });
+      } else {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      }
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 500);
 
     return () => clearInterval(interval);
   }, []);
